@@ -22,25 +22,29 @@
             <TextView
                 android:id="@+id/textView"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="3"
-                android:text="Sohbetler" />
+                android:text="Sohbetler"
+                android:textSize="34sp"
+                android:textStyle="bold" />
 
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/araButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="112dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:clickable="true"
-                tools:src="@tools:sample/avatars" />
+                android:src="@android:drawable/ic_menu_search"
+                app:src="@drawable/buyutec" />
 
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/yeniSohbetButton"
-                android:layout_width="wrap_content"
+                android:layout_width="135dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:clickable="true"
-                tools:src="@tools:sample/avatars" />
+                tools:src="@android:drawable/ic_menu_add" />
+
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -62,8 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:clickable="true"
-                tools:src="@tools:sample/avatars"
-                />
+                tools:src="@android:drawable/stat_notify_chat" />
 
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/kisilerButton"
@@ -71,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:clickable="true"
-                tools:src="@tools:sample/avatars" />
+                tools:src="@android:drawable/ic_menu_myplaces" />
 
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:id="@+id/ayarlarButton"
@@ -79,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:clickable="true"
-                tools:src="@tools:sample/avatars" />
+                tools:src="@android:drawable/ic_menu_manage" />
         </LinearLayout>
 
 
