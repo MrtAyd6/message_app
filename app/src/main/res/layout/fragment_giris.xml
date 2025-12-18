@@ -4,28 +4,30 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/gray_900"
     tools:context=".GirisFragment">
 
     <ImageView
         android:id="@+id/simgeView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="30dp"
+        android:layout_width="150dp"
+        android:layout_height="150dp"
+        android:layout_marginTop="150dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:src="@tools:sample/avatars" />
+        android:src="@drawable/sohbet" />
 
     <EditText
-        android:id="@+id/kullaniciAdiText"
+        android:id="@+id/emailText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="99dp"
-        android:layout_marginTop="115dp"
-        android:layout_marginEnd="103dp"
-        android:ems="10"
+        android:background="@color/gray_400"
+        android:layout_marginTop="50dp"
+        android:ems="9"
+        android:textSize="20sp"
         android:inputType="text"
-        android:text="Name"
+        android:hint="E-mail"
+        android:textColorHint="@color/gray_800"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/simgeView" />
@@ -34,38 +36,38 @@
         android:id="@+id/parolaText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="101dp"
-        android:layout_marginTop="17dp"
-        android:layout_marginEnd="101dp"
-        android:ems="10"
+        android:background="@color/gray_400"
+        android:layout_marginTop="30dp"
+        android:ems="9"
+        android:textSize="20sp"
         android:inputType="text"
-        android:text="Name"
+        android:hint="Parola"
+        android:textColorHint="@color/gray_800"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/kullaniciAdiText" />
-
-    <Button
-        android:id="@+id/girisButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="160dp"
-        android:layout_marginTop="36dp"
-        android:layout_marginEnd="161dp"
-        android:text="Giris"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/parolaText" />
+        app:layout_constraintTop_toBottomOf="@+id/emailText" />
 
     <TextView
         android:id="@+id/kayitOlButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="174dp"
-        android:layout_marginTop="41dp"
-        android:layout_marginEnd="179dp"
+        android:layout_marginTop="5dp"
         android:text="Kayıt ol"
+        android:textColor="@color/white"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/girisButton" />
+
+    <ImageButton
+        android:id="@+id/girisButton"
+        android:layout_width="100dp"
+        android:layout_height="50dp"
+        android:layout_marginTop="40dp"
+        android:backgroundTint="@color/gray_900"
+        android:scaleType="fitXY"
+        android:src="@drawable/giris"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/parolaText" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
