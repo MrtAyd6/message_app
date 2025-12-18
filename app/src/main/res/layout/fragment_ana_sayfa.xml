@@ -93,6 +93,7 @@
             android:layout_height="40dp"
             android:layout_marginStart="50dp"
             android:background="@color/gray_900"
+            android:contextClickable="false"
             android:scaleType="fitXY"
             android:src="@drawable/sohbet"
             app:layout_constraintBottom_toBottomOf="parent"
