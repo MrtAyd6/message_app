@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,13 +14,18 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import com.laracihan.guvenlimesajlasma.databinding.FragmentKayitOlBinding
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 import java.io.File
 import java.io.FileOutputStream
 
 class KayitOlFragment : Fragment() {
     private var _binding: FragmentKayitOlBinding? = null
     private val binding get() = _binding!!
-
+/*
     // Kullanıcının seçtiği orijinal resim
     private var selectedBitmap: Bitmap? = null
 
@@ -127,6 +133,46 @@ class KayitOlFragment : Fragment() {
             null
         }
     }
+
+ */
+ */
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentKayitOlBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        //Retrofit kurulumu
+        val retrofit = Retrofit.Builder()
+            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+        val apiService = retrofit.create(ApiService::class.java)
+
+        Log.d("DENEME", "İstek gönderiliyor...")
+
+        apiService.kayitOl("mehmet", "sifre123").enqueue(object : Callback<KayitCevap> {
+            override fun onResponse(call: Call<KayitCevap>, response: Response<KayitCevap>) {
+                if(response.isSuccessful){
+                    val gelenCevap = response.body()
+                    Log.d("BAŞARILI", "Sunucudan gelen: ${gelenCevap?.durum} - ${gelenCevap?.mesaj}")
+                } else {
+                    Log.e("HATA", "Sunucu hatası: ${response.code()}")
+                }
+            }
+
+            override fun onFailure(call: Call<KayitCevap>, t: Throwable) {
+                Log.e("ÇÖKME", "Bağlantı hatası: ${t.message}")
+            }
+        })
+    }
+
 
     override fun onDestroy() {
         super.onDestroy()
