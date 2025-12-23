@@ -14,6 +14,7 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import android.content.Context
+import com.laracihan.guvenlimesajlasma.SocketManager
 
 
 class GirisFragment : Fragment() {
@@ -57,6 +58,17 @@ class GirisFragment : Fragment() {
                         putString("USERNAME", cevap.kullanici_adi) // İsmi kaydet
                         apply() //Değişiklikleri uygula
                     }
+                    // 2. SOCKET BAĞLANTISINI BURADA BAŞLATIYORUZ
+                    // Kullanıcı ID'sini socket sunucusuna tanıtmak için gönderiyoruz
+                    SocketManager.socketiBaslat(cevap.kullanici_id!!)
+                    SocketManager.baglan()
+                    Log.d("SOCKET", "Socket bağlantısı tetiklendi.")
+                    // 3. Mesajlar ekranına yönlendir...
+
+                    SocketManager.mesajGonder("selam canım", 1)
+
+
+
                     Log.d("HAFIZA", "Kullanıcı bilgileri telefona kaydedildi")
                 } else{
                     Log.e("GİRİŞ", "HATA: ${cevap?.mesaj}")
