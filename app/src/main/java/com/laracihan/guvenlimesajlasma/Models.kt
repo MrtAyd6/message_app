@@ -9,8 +9,8 @@ data class RegisterPacket(
 ) : Serializable
 
 // Mesajlaşma sırasında gönderilen paket
-data class MessagePacket(
+data class MesajPaketi(
     val sender: String,
-    val receiver: String,
+    //val receiver: String,
     val content: String // Şifrelenmiş mesaj buraya gelecek
 ) : Serializable
