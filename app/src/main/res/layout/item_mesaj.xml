@@ -33,6 +33,16 @@
             android:textColor="@color/black"
             android:textSize="16sp" />
 
+        <TextView
+            android:id="@+id/gelenZamanTxt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="00:00"
+            android:textSize="10sp"
+            android:textColor="#808080"
+            android:layout_gravity="end"
+            android:layout_marginTop="2dp"/>
+
     </LinearLayout>
 
     <LinearLayout
@@ -51,6 +61,16 @@
             android:layout_height="wrap_content"
             android:text="iyi"
             android:textSize="16sp"/>
+
+        <TextView
+            android:id="@+id/gidenZamanTxt"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="00:00"
+            android:textSize="10sp"
+            android:textColor="#555555"
+            android:layout_gravity="end"
+            android:layout_marginTop="2dp"/>
 
     </LinearLayout>
 

@@ -17,6 +17,9 @@ import retrofit2.Callback
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 
 class SohbetFragment : Fragment() {
@@ -58,9 +61,10 @@ class SohbetFragment : Fragment() {
                     val gelenVeri = args[0] as JSONObject
                     val gonderen = gelenVeri.getString("sender")
                     val icerik = gelenVeri.getString("content")
+                    val zaman = if(gelenVeri.has("time")) gelenVeri.getString("time") else ".."
 
                     activity?.runOnUiThread {
-                        mesajListesi.add(MesajPaketi(gonderen, icerik))
+                        mesajListesi.add(MesajPaketi(gonderen, icerik, zaman))
                         adapter.notifyItemInserted(mesajListesi.size - 1)
                         binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
                     }
@@ -83,6 +87,10 @@ class SohbetFragment : Fragment() {
             val mesajMetni = binding.mesajText.text.toString()
 
             if (mesajMetni.isNotEmpty()) {
+
+                //şimdiki zaman
+                val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+                val suAnkiSaat = sdf.format(Date())
 
                 val veriPaketi = JSONObject()
                 veriPaketi.put("sender", benimAdim)

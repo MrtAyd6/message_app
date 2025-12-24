@@ -21,4 +21,8 @@ interface ApiService {
     //Mesaj geçmişini getir
     @GET("/mesajlar")
     fun gecmisMesajlariGetir(): Call<List<MesajPaketi>>
+
+    //diğer kullanıcıları getir
+    @GET("/kullanicilar/{benimAdim}")
+    fun kullanicilariGetir(@Path("benimAdim") benimAdim: String): Call<List<SohbetModel>>
 }
