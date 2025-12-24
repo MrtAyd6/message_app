@@ -2,6 +2,7 @@ package com.laracihan.guvenlimesajlasma
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +12,11 @@ import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
 import io.socket.client.IO
 import io.socket.client.Socket
 import org.json.JSONObject
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
 
 
 class SohbetFragment : Fragment() {
@@ -35,26 +41,6 @@ class SohbetFragment : Fragment() {
         return binding.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        adapter = MesajAdapter(mesajListesi)
-        binding.mesajlarRecycler.layoutManager= LinearLayoutManager(requireContext())
-        binding.mesajlarRecycler.adapter = adapter
-
-        binding.gonderButton.setOnClickListener {
-            val mesajMetni = binding.mesajText.text.toString()
-
-            if (mesajMetni.isNotEmpty()) {
-
-                val veriPaketi = JSONObject()
-                veriPaketi.put("sender", benimAdim)
-                veriPaketi.put("content", mesajMetni)
-                mSocket.emit("mesaj_gonder", veriPaketi)
-                binding.mesajText.setText("")
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +48,8 @@ class SohbetFragment : Fragment() {
         benimAdim = sharedPref.getString("USERNAME", "Anonim") ?: "Anonim"
 
         try {
+            gecmisMesajlariYukle()
+
             mSocket = IO.socket("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
             mSocket.connect()
 
@@ -84,13 +72,68 @@ class SohbetFragment : Fragment() {
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        adapter = MesajAdapter(mesajListesi, benimAdim)
+        binding.mesajlarRecycler.layoutManager= LinearLayoutManager(requireContext())
+        binding.mesajlarRecycler.adapter = adapter
+
+        binding.gonderButton.setOnClickListener {
+            val mesajMetni = binding.mesajText.text.toString()
+
+            if (mesajMetni.isNotEmpty()) {
+
+                val veriPaketi = JSONObject()
+                veriPaketi.put("sender", benimAdim)
+                veriPaketi.put("content", mesajMetni)
+                mSocket.emit("mesaj_gonder", veriPaketi)
+                binding.mesajText.setText("")
+            }
+        }
+    }
+
+
+
+
+
+    private fun gecmisMesajlariYukle() {
+        val retrofit = Retrofit.Builder()
+            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+        val apiService = retrofit.create(ApiService::class.java)
+
+        apiService.gecmisMesajlariGetir().enqueue(object : Callback<List<MesajPaketi>> {
+            override fun onResponse(call: Call<List<MesajPaketi>>, response: Response<List<MesajPaketi>>){
+                if(response.isSuccessful){
+                    val mesajlar = response.body()
+                    if (mesajlar != null){
+                        //Lİsteyi temizle ve gelenleri ekle
+                        mesajListesi.clear()
+                        mesajListesi.addAll(mesajlar)
+
+                        //Ekrana yandıt
+                        adapter.notifyDataSetChanged()
+                        //En alta kaydır
+                        if (mesajListesi.isNotEmpty()) {
+                            binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
+                        }
+                        Log.d("GEÇMİŞ", "${mesajlar.size} eski mesaş yüklendi.")
+                    }
+                }
+            }
+
+            override fun onFailure(call: Call<List<MesajPaketi>>, t: Throwable) {
+                Log.e("HATA", "Geçmiş yüklenemedi: ${t.message}")
+            }
+        })
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        _binding = null
         mSocket.disconnect()
         mSocket.off("mesaj_geldi")
     }

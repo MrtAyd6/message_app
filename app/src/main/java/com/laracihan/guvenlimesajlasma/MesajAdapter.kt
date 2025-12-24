@@ -3,15 +3,24 @@ package com.laracihan.guvenlimesajlasma
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
-class MesajAdapter(private val mesajListesi: ArrayList<MesajPaketi>) :
-    RecyclerView.Adapter<MesajAdapter.MesajViewHolder>() {
+class MesajAdapter(
+    private val mesajListesi: ArrayList<MesajPaketi>,
+    private val benimAdim: String
+) : RecyclerView.Adapter<MesajAdapter.MesajViewHolder>() {
 
     class MesajViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val txtGonderen: TextView = view.findViewById(R.id.gonderen_text)
-        val txtIcerik: TextView = view.findViewById(R.id.icerik_text)
+        //Gelen Kutusu (sol)
+        val gelenLayout: LinearLayout = view.findViewById(R.id.gelenLayout)
+        val gonderenGelenTxt: TextView = view.findViewById(R.id.GonderenGelenTxt)
+        val gelenIcerikTxt: TextView = view.findViewById(R.id.GelenIcerikTxt)
+
+        //Giden kutusu (sağ)
+        val gidenLayout: LinearLayout = view.findViewById(R.id.gidenLayout)
+        val gidenIcerikTxt: TextView = view.findViewById(R.id.gidenIcerikTxt)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MesajViewHolder {
@@ -22,8 +31,21 @@ class MesajAdapter(private val mesajListesi: ArrayList<MesajPaketi>) :
 
     override fun onBindViewHolder(holder: MesajViewHolder, position: Int) {
         val mesaj = mesajListesi[position]
-        holder.txtGonderen.text = mesaj.sender
-        holder.txtIcerik.text = mesaj.content
+
+        if(mesaj.sender == benimAdim){
+            //Mesajı ben attım -> sağ tarafta
+            holder.gidenLayout.visibility = View.VISIBLE
+            holder.gelenLayout.visibility = View.GONE
+
+            holder.gidenIcerikTxt.text = mesaj.content
+        }else{
+            //Mesajı başkası attı -> sol tarafta
+            holder.gelenLayout.visibility = View.VISIBLE
+            holder.gidenLayout.visibility = View.GONE
+
+            holder.gonderenGelenTxt.text = mesaj.sender
+            holder.gelenIcerikTxt.text = mesaj.content
+        }
     }
 
     override fun getItemCount() = mesajListesi.size

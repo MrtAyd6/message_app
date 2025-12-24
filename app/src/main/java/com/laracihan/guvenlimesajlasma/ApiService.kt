@@ -17,4 +17,8 @@ interface ApiService {
         @Path("kadi") kadi: String,
         @Path("sifre") sifre: String
     ): Call<GirisCevap>
+
+    //Mesaj geçmişini getir
+    @GET("/mesajlar")
+    fun gecmisMesajlariGetir(): Call<List<MesajPaketi>>
 }

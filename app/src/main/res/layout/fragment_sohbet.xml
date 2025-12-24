@@ -82,20 +82,20 @@
         android:id="@+id/altPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="250dp"
         android:background="@color/gray_800"
         android:padding="10dp"
-        android:layout_marginBottom="150dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
         <ImageButton
             android:id="@+id/gonderButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/gonder"
             android:scaleType="fitXY"
+            android:src="@drawable/gonder"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -104,12 +104,12 @@
             android:id="@+id/mesajText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
             android:layout_marginEnd="10dp"
             android:background="@drawable/mesaj_arkaplan"
             android:hint="Mesaj yazın..."
             android:inputType="textCapSentences|textMultiLine"
             android:maxLines="4"
+            android:minHeight="48dp"
             android:paddingStart="15dp"
             android:paddingEnd="15dp"
             android:textColor="@color/white"
