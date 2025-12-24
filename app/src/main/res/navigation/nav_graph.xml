@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/sohbetFragment">
+    app:startDestination="@id/anaSayfaFragment">
 
     <fragment
         android:id="@+id/anaSayfaFragment"
@@ -35,5 +35,9 @@
         android:id="@+id/sohbetFragment"
         android:name="com.laracihan.guvenlimesajlasma.SohbetFragment"
         android:label="fragment_sohbet"
-        tools:layout="@layout/fragment_sohbet" />
+        tools:layout="@layout/fragment_sohbet" >
+        <argument
+            android:name="hedefKisi"
+            app:argType="string" />
+    </fragment>
 </navigation>

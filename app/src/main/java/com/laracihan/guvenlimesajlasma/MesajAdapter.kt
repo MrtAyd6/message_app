@@ -21,6 +21,10 @@ class MesajAdapter(
         //Giden kutusu (sağ)
         val gidenLayout: LinearLayout = view.findViewById(R.id.gidenLayout)
         val gidenIcerikTxt: TextView = view.findViewById(R.id.gidenIcerikTxt)
+
+        //Saat tanımları
+        val gelenZamanTxt: TextView = view.findViewById(R.id.gelenZamanTxt)
+        val gidenZamanTxt: TextView = view.findViewById(R.id.gidenZamanTxt)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MesajViewHolder {
@@ -38,6 +42,7 @@ class MesajAdapter(
             holder.gelenLayout.visibility = View.GONE
 
             holder.gidenIcerikTxt.text = mesaj.content
+            holder.gidenZamanTxt.text = mesaj.time
         }else{
             //Mesajı başkası attı -> sol tarafta
             holder.gelenLayout.visibility = View.VISIBLE
@@ -45,6 +50,7 @@ class MesajAdapter(
 
             holder.gonderenGelenTxt.text = mesaj.sender
             holder.gelenIcerikTxt.text = mesaj.content
+            holder.gelenZamanTxt.text = mesaj.time
         }
     }
 

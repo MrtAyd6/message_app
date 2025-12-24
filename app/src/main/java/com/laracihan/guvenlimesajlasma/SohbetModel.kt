@@ -1,6 +1,6 @@
 package com.laracihan.guvenlimesajlasma
 
 data class SohbetModel(
-    val isim: String,
-    val sonMesaj: String
+    val username: String,
+    //val sonMesaj: String
 )
