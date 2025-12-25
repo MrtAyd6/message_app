@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
 import io.socket.client.IO
@@ -33,6 +34,7 @@ class SohbetFragment : Fragment() {
 
     // Kullanıcı bilgileri (SharedPreferences'tan gelecek)
     private var benimAdim: String = "Anonim"
+    private var hedefKisi: String = "" // Konuşulan kişi
 
 
 
@@ -51,20 +53,28 @@ class SohbetFragment : Fragment() {
         benimAdim = sharedPref.getString("USERNAME", "Anonim") ?: "Anonim"
 
         try {
-            gecmisMesajlariYukle()
-
             mSocket = IO.socket("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
             mSocket.connect()
+
+            mSocket.on(Socket.EVENT_CONNECT){
+                //Bağlanır bağlanmaz odaya gir
+                val odaBilgisi = JSONObject()
+                odaBilgisi.put("kim", benimAdim)
+                odaBilgisi.put("kimle", hedefKisi)
+
+                mSocket.emit("odaya_katil", odaBilgisi)
+            }
 
             mSocket.on("mesaj_geldi") { args ->
                 if (args.isNotEmpty() && args[0] != null) {
                     val gelenVeri = args[0] as JSONObject
                     val gonderen = gelenVeri.getString("sender")
+                    val alici = if(gelenVeri.has("receiver")) gelenVeri.getString("receiver") else ""
                     val icerik = gelenVeri.getString("content")
                     val zaman = if(gelenVeri.has("time")) gelenVeri.getString("time") else ".."
 
                     activity?.runOnUiThread {
-                        mesajListesi.add(MesajPaketi(gonderen, icerik, zaman))
+                        mesajListesi.add(MesajPaketi(gonderen, alici, icerik, zaman))
                         adapter.notifyItemInserted(mesajListesi.size - 1)
                         binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
                     }
@@ -79,6 +89,13 @@ class SohbetFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        arguments?.let {
+            hedefKisi = SohbetFragmentArgs.fromBundle(it).hedefKisi
+            binding.isimText.text = hedefKisi
+        }
+
+        gecmisMesajlariYukle()
+
         adapter = MesajAdapter(mesajListesi, benimAdim)
         binding.mesajlarRecycler.layoutManager= LinearLayoutManager(requireContext())
         binding.mesajlarRecycler.adapter = adapter
@@ -87,14 +104,17 @@ class SohbetFragment : Fragment() {
             val mesajMetni = binding.mesajText.text.toString()
 
             if (mesajMetni.isNotEmpty()) {
-
+                /*
                 //şimdiki zaman
                 val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
                 val suAnkiSaat = sdf.format(Date())
+                 */
 
                 val veriPaketi = JSONObject()
                 veriPaketi.put("sender", benimAdim)
+                veriPaketi.put("receiver", hedefKisi)
                 veriPaketi.put("content", mesajMetni)
+
                 mSocket.emit("mesaj_gonder", veriPaketi)
                 binding.mesajText.setText("")
             }
@@ -113,28 +133,23 @@ class SohbetFragment : Fragment() {
 
         val apiService = retrofit.create(ApiService::class.java)
 
-        apiService.gecmisMesajlariGetir().enqueue(object : Callback<List<MesajPaketi>> {
-            override fun onResponse(call: Call<List<MesajPaketi>>, response: Response<List<MesajPaketi>>){
+        apiService.ozelMesajlariGetir(benimAdim, hedefKisi).enqueue(object : Callback<List<MesajPaketi>> {
+            override fun onResponse(
+                call: Call<List<MesajPaketi>?>,
+                response: Response<List<MesajPaketi>?>
+            ) {
                 if(response.isSuccessful){
-                    val mesajlar = response.body()
-                    if (mesajlar != null){
-                        //Lİsteyi temizle ve gelenleri ekle
-                        mesajListesi.clear()
-                        mesajListesi.addAll(mesajlar)
-
-                        //Ekrana yandıt
-                        adapter.notifyDataSetChanged()
-                        //En alta kaydır
-                        if (mesajListesi.isNotEmpty()) {
-                            binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
-                        }
-                        Log.d("GEÇMİŞ", "${mesajlar.size} eski mesaş yüklendi.")
+                    mesajListesi.clear()
+                    mesajListesi.addAll(response.body()!!)
+                    adapter.notifyDataSetChanged()
+                    if(mesajListesi.isNotEmpty()){
+                        binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
                     }
                 }
             }
 
-            override fun onFailure(call: Call<List<MesajPaketi>>, t: Throwable) {
-                Log.e("HATA", "Geçmiş yüklenemedi: ${t.message}")
+            override fun onFailure(call: Call<List<MesajPaketi>?>, t: Throwable) {
+                Log.e("HATA", "Mesajlar alınamadı: ${t.message}")
             }
         })
     }
@@ -145,5 +160,4 @@ class SohbetFragment : Fragment() {
         mSocket.disconnect()
         mSocket.off("mesaj_geldi")
     }
-
 }

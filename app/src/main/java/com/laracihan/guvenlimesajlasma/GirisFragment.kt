@@ -14,6 +14,8 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import android.content.Context
+import android.widget.Toast
+import androidx.navigation.NavOptions
 import com.laracihan.guvenlimesajlasma.SocketManager
 
 
@@ -43,6 +45,7 @@ class GirisFragment : Fragment() {
 
         val apiService = retrofit.create(ApiService::class.java)
 
+/*
         //Test için: giriş yapmayı dene
         apiService.girisYap("ahmet","123456").enqueue(object : Callback<GirisCevap> {
             override fun onResponse(call: Call<GirisCevap?>, response: Response<GirisCevap?>) {
@@ -79,6 +82,7 @@ class GirisFragment : Fragment() {
                 Log.e("HATA", "Bağlantı yok")
             }
         })
+        */
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -89,6 +93,66 @@ class GirisFragment : Fragment() {
             findNavController().navigate(action)
         }
 
+        binding.girisButton.setOnClickListener {
+            val kAdi = binding.emailText.text.toString().trim()
+            val sifre = binding.parolaText.text.toString().trim()
+
+            if (kAdi.isNotEmpty() && sifre.isNotEmpty()){
+                girisIslemiYap(kAdi, sifre)
+            }else{
+                Toast.makeText(requireContext(),"Alanları doldurun!", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    }
+
+
+
+
+    private fun girisIslemiYap(kAdi: String, sifre: String){
+        val retrofit = Retrofit.Builder()
+            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+        val apiService = retrofit.create(ApiService::class.java)
+        val istek = GirisIstegi(kAdi, sifre)
+
+        apiService.girisYap(istek).enqueue(object : Callback<GirisCevabi> {
+            override fun onResponse(call: Call<GirisCevabi?>, response: Response<GirisCevabi?>) {
+                if(response.isSuccessful){
+                    val cevap = response.body()
+
+                    if (cevap != null && cevap.success) {
+                        //Hafızaya kaydet
+                        val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
+                        val editor = sharedPref.edit()
+                        editor.putString("USERNAME", kAdi)  //ismi kaydet
+                        editor.apply()
+
+                        Toast.makeText(requireContext(), "Giriş Başarılı!", Toast.LENGTH_SHORT).show()
+
+                        //Kişi listesi ekranına geç
+                        val navOption = NavOptions.Builder()
+                            .setPopUpTo(R.id.girisFragment, true)
+                            .build()
+                        val action = GirisFragmentDirections.actionGirisFragmentToAnaSayfaFragment()
+                        findNavController().navigate(action, navOption)
+                    }else{
+                        Toast.makeText(requireContext(), "Hata: ${cevap?.message}", Toast.LENGTH_LONG).show()
+                    }
+                }else{
+                    Toast.makeText(requireContext(), "Sunucu Hatası: ${response.code()}", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            override fun onFailure(
+                call: Call<GirisCevabi?>,
+                t: Throwable
+            ) {
+                Toast.makeText(requireContext(), "Bağlantı yok: ${t.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
     }
 
     override fun onDestroy() {
