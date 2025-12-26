@@ -93,6 +93,7 @@ class GirisFragment : Fragment() {
                         val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
                         val editor = sharedPref.edit()
                         editor.putString("USERNAME", kAdi)  //ismi kaydet
+                        editor.putString("PASSWORD", sifre) //sifre ve anahtar
                         editor.apply()
 
                         Toast.makeText(requireContext(), "Giriş Başarılı!", Toast.LENGTH_SHORT).show()

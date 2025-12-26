@@ -21,6 +21,6 @@ data class GirisCevabi(
 data class MesajPaketi(
     val sender: String,
     val receiver: String,
-    val content: String, // Şifrelenmiş mesaj buraya gelecek
+    var content: String, // Şifrelenmiş mesaj buraya gelecek
     val time: String
 ) : Serializable
