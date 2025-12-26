@@ -1,6 +1,7 @@
 package com.laracihan.guvenlimesajlasma
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -13,34 +14,45 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.findNavController
 import com.laracihan.guvenlimesajlasma.databinding.FragmentKayitOlBinding
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.io.File
 import java.io.FileOutputStream
+
 
 class KayitOlFragment : Fragment() {
     private var _binding: FragmentKayitOlBinding? = null
     private val binding get() = _binding!!
-/*
-    // Kullanıcının seçtiği orijinal resim
-    private var selectedBitmap: Bitmap? = null
 
-    // Galeriden resim seçme işlemi için başlatıcı
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) {
+    private var secilenBitmap: Bitmap? = null   //Galeriden gelen resim
+
+    //Galeriden resim seçme sözleşmesi
+    private val galeriBaslatici = registerForActivityResult(ActivityResultContracts.GetContent()){ uri: Uri? ->
+        if(uri != null){
             try {
-                // Uri'yi Bitmap'e çevir ve ekranda göster
-                selectedBitmap = uriToBitmap(uri)
-                binding.profilView.setImageBitmap(selectedBitmap)
-            } catch (e: Exception) {
-                Toast.makeText(requireContext(), "Resim yüklenemedi: ${e.message}", Toast.LENGTH_SHORT).show()
+                //URI -> Bitmap
+                val inputStream = requireContext().contentResolver.openInputStream(uri)
+                secilenBitmap = BitmapFactory.decodeStream(inputStream)
+                binding.profilView.setImageBitmap(secilenBitmap)    //Ekranda göster
+            }catch (e: Exception){
+                e.printStackTrace()
+                Toast.makeText(requireContext(), "Resim yüklenemedi!", Toast.LENGTH_SHORT).show()
             }
         }
     }
+
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -53,124 +65,106 @@ class KayitOlFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // 1. Profil resmine tıklayınca galeriyi aç
+        //resim sec butonu
         binding.profilView.setOnClickListener {
-            pickImageLauncher.launch("image/*")
+            galeriBaslatici.launch("image/*")   //sadece resimleri göster
         }
 
-        // 2. Kayıt Ol butonuna basınca işlemleri başlat
+        //kayıt ol butonu
         binding.kayitOlButton.setOnClickListener {
-            val email = binding.emailText.text.toString().trim()
-            val parola = binding.parolaText.text.toString()
-            val parolaTekrar = binding.parolaTekrarText.text.toString()
+            val kAdi = binding.kullaniciAdiText.text.toString().trim()
+            val sifre = binding.parolaText.text.toString().trim()
+            val sifreTekrar = binding.parolaTekrarText.text.toString().trim()
 
-            // --- KONTROLLER ---
-            if (selectedBitmap == null) {
-                Toast.makeText(requireContext(), "Lütfen profil fotoğrafı seçiniz!", Toast.LENGTH_SHORT).show()
+            if(kAdi.isEmpty() || sifre.isEmpty() || sifreTekrar.isEmpty()){
+                Toast.makeText(requireContext(), "Lütfen tüm alanları doldurun", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }else if (sifre != sifreTekrar){
+                Toast.makeText(requireContext(), "Parolalar eşleşmiyor...", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            if (parola.isEmpty() || parola != parolaTekrar) {
-                Toast.makeText(requireContext(), "Parolalar boş olamaz ve eşleşmelidir!", Toast.LENGTH_SHORT).show()
+
+            if (secilenBitmap == null){
+                Toast.makeText(requireContext(), "Lütfen profil resmi seçin...", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            // --- ŞİFRE GİZLEME İŞLEMİ ---
-            try {
-                // StegoUtil kullanarak şifreyi resme gömüyoruz
-                val stegoBitmap = StegoUtil.hidePassword(selectedBitmap!!, parola)
+            //Şifreyi resme gizle
+            val gizliBitmap = LsbSteganography.sifreyiGizle(secilenBitmap!!, sifre)
 
-                // Gizlenmiş resmi dosyaya kaydediyoruz
-                val savedFile = saveBitmapToFile(stegoBitmap)
-
-                if (savedFile != null) {
-                    // BAŞARILI!
-                    Toast.makeText(requireContext(), "Kayıt Başarılı! Şifre resme gizlendi.", Toast.LENGTH_LONG).show()
-
-                    // TODO: Buradan sonra 'savedFile' dosyasını sunucuya (Firebase vb.) gönderme kodunu yazabilirsin.
-
-                } else {
-                    Toast.makeText(requireContext(), "Dosya oluşturulamadı.", Toast.LENGTH_SHORT).show()
-                }
-
-            } catch (e: Exception) {
-                e.printStackTrace()
-                Toast.makeText(requireContext(), "Hata oluştu: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            if(gizliBitmap != null){
+                kayitIsleminiBaslat(kAdi, gizliBitmap)
+            }else{
+                Toast.makeText(requireContext(),"Resim gizlemek içim çok küçük veya uygunsuz...", Toast.LENGTH_LONG).show()
             }
         }
     }
 
-    // Yardımcı Fonksiyon: Uri -> Bitmap Dönüşümü
-    private fun uriToBitmap(uri: Uri): Bitmap {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val source = ImageDecoder.createSource(requireContext().contentResolver, uri)
-            ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
-                // Steganografi için resmin pikselleriyle oynayacağız, o yüzden "Mutable" (değiştirilebilir) olmalı
-                decoder.isMutableRequired = true
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            val bitmap = MediaStore.Images.Media.getBitmap(requireContext().contentResolver, uri)
-            // Eski cihazlar için mutable kopya
-            bitmap.copy(Bitmap.Config.ARGB_8888, true)
+    private fun kayitIsleminiBaslat(kAdi: String, stegoBitmap: Bitmap){
+        //gizli bitmapi geçici png olarak kaydet
+        val dosya = bitmapiDosyayaCevir(stegoBitmap)
+
+        if(dosya == null){
+            Toast.makeText(requireContext(), "Dosya oluşturulamadı", Toast.LENGTH_SHORT).show()
+            return
         }
-    }
 
-    // Yardımcı Fonksiyon: Bitmap -> Dosya (PNG) Kaydı
-    private fun saveBitmapToFile(bitmap: Bitmap): File? {
-        return try {
-            // Cache klasöründe geçici dosya oluştur
-            val file = File(requireContext().cacheDir, "gizli_profil.png")
-            val stream = FileOutputStream(file)
-
-            // Mutlaka PNG formatı kullanılmalı (Kayıpsız sıkıştırma)
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
-
-            stream.flush()
-            stream.close()
-            file
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
-    }
-
- */
- */
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentKayitOlBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        //Retrofit kurulumu
+        //Retrofit hazırlık
         val retrofit = Retrofit.Builder()
             .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(ScalarsConverterFactory.create())  //cevap string olduğu için scalars
             .build()
 
         val apiService = retrofit.create(ApiService::class.java)
 
-        Log.d("DENEME", "İstek gönderiliyor...")
+        //verileri paketle
+        val requestFile = dosya.asRequestBody("image/png".toMediaTypeOrNull())
+        val bodyResim = MultipartBody.Part.createFormData("image", "profil.png", requestFile)
+        val bodyKadi = kAdi.toRequestBody("text/plain".toMediaTypeOrNull())
 
-        apiService.kayitOl("mehmet", "sifre123").enqueue(object : Callback<KayitCevap> {
-            override fun onResponse(call: Call<KayitCevap>, response: Response<KayitCevap>) {
+        //Gönder
+        apiService.kayitOl(bodyKadi, bodyResim).enqueue(object : Callback<ResponseBody> {
+            override fun onResponse(call: Call<ResponseBody?>, response: Response<ResponseBody?>) {
                 if(response.isSuccessful){
-                    val gelenCevap = response.body()
-                    Log.d("BAŞARILI", "Sunucudan gelen: ${gelenCevap?.durum} - ${gelenCevap?.mesaj}")
-                } else {
-                    Log.e("HATA", "Sunucu hatası: ${response.code()}")
+                    Toast.makeText(requireContext(), "Kayıt Başarılı, giriş yapabilirsiniz..", Toast.LENGTH_SHORT).show()
+                    //Giriş ekranına dön
+                    val navOps = NavOptions.Builder()
+                        .setPopUpTo(R.id.kayitOlFragment, true)
+                        .build()
+                    val action = KayitOlFragmentDirections.actionKayitOlFragmentToGirisFragment()
+                    findNavController().navigate(action,navOps)
+                }else{
+                    Toast.makeText(requireContext(),"HATA: ${response.errorBody()?.string()}", Toast.LENGTH_LONG).show()
                 }
             }
 
-            override fun onFailure(call: Call<KayitCevap>, t: Throwable) {
-                Log.e("ÇÖKME", "Bağlantı hatası: ${t.message}")
+            override fun onFailure(call: Call<ResponseBody?>, t: Throwable) {
+                Toast.makeText(requireContext(), "Bağlantı hatası: ${t.message}", Toast.LENGTH_SHORT).show()
             }
         })
+    }
+
+    //bitmapi telefonun önbelleğine kaydeder(cache)
+    private fun bitmapiDosyayaCevir(bitmap: Bitmap): File? {
+        return try{
+            //Cache klasörüne oluştur
+            val dosya = File(requireContext().cacheDir, "temp_stego.png")
+            dosya.createNewFile()
+
+            //bitmap -> png
+            val bos = java.io.ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, bos) //PNG 100 kalite (kayıpsız sıkıştırma)
+            val bitmapdata = bos.toByteArray()
+
+            val fos = FileOutputStream(dosya)
+            fos.write(bitmapdata)
+            fos.flush()
+            fos.close()
+            dosya
+        } catch (e: Exception){
+            e.printStackTrace()
+            null
+        }
     }
 
 

@@ -18,7 +18,7 @@
         android:src="@drawable/sohbet" />
 
     <EditText
-        android:id="@+id/emailText"
+        android:id="@+id/kullaniciAdiText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="1dp"
@@ -26,7 +26,7 @@
         android:layout_marginEnd="1dp"
         android:background="@color/gray_400"
         android:ems="9"
-        android:hint="E-mail"
+        android:hint="Kullanıcı adı"
         android:inputType="text"
         android:textColorHint="@color/gray_800"
         android:textSize="20sp"
@@ -44,12 +44,12 @@
         android:background="@color/gray_400"
         android:ems="9"
         android:hint="Parola"
-        android:inputType="text"
+        android:inputType="textPassword"
         android:textColorHint="@color/gray_800"
         android:textSize="20sp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/emailText" />
+        app:layout_constraintTop_toBottomOf="@+id/kullaniciAdiText" />
 
     <TextView
         android:id="@+id/kayitOlButton"

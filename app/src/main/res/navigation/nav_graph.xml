@@ -13,6 +13,9 @@
         <action
             android:id="@+id/action_anaSayfaFragment_to_sohbetFragment"
             app:destination="@id/sohbetFragment" />
+        <action
+            android:id="@+id/action_anaSayfaFragment_to_girisFragment"
+            app:destination="@id/girisFragment" />
     </fragment>
     <fragment
         android:id="@+id/girisFragment"
@@ -30,7 +33,11 @@
         android:id="@+id/kayitOlFragment"
         android:name="com.laracihan.guvenlimesajlasma.KayitOlFragment"
         android:label="fragment_kayit_ol"
-        tools:layout="@layout/fragment_kayit_ol" />
+        tools:layout="@layout/fragment_kayit_ol" >
+        <action
+            android:id="@+id/action_kayitOlFragment_to_girisFragment"
+            app:destination="@id/girisFragment" />
+    </fragment>
     <fragment
         android:id="@+id/sohbetFragment"
         android:name="com.laracihan.guvenlimesajlasma.SohbetFragment"

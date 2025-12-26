@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bumptech.glide.Glide
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -95,6 +96,7 @@ class SohbetFragment : Fragment() {
         }
 
         gecmisMesajlariYukle()
+        profiliYukle(hedefKisi)
 
         adapter = MesajAdapter(mesajListesi, benimAdim)
         binding.mesajlarRecycler.layoutManager= LinearLayoutManager(requireContext())
@@ -104,12 +106,6 @@ class SohbetFragment : Fragment() {
             val mesajMetni = binding.mesajText.text.toString()
 
             if (mesajMetni.isNotEmpty()) {
-                /*
-                //şimdiki zaman
-                val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-                val suAnkiSaat = sdf.format(Date())
-                 */
-
                 val veriPaketi = JSONObject()
                 veriPaketi.put("sender", benimAdim)
                 veriPaketi.put("receiver", hedefKisi)
@@ -150,6 +146,42 @@ class SohbetFragment : Fragment() {
 
             override fun onFailure(call: Call<List<MesajPaketi>?>, t: Throwable) {
                 Log.e("HATA", "Mesajlar alınamadı: ${t.message}")
+            }
+        })
+    }
+
+    private fun profiliYukle(alici : String){
+        val retrofit = Retrofit.Builder()
+            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+
+        val apiService = retrofit.create(ApiService::class.java)
+
+        apiService.aliciGetir(alici).enqueue(object : Callback<SohbetModel> {
+            override fun onResponse(call: Call<SohbetModel?>, response: Response<SohbetModel?>) {
+                if (response.isSuccessful){
+                    val gelenVeri = response.body()
+
+                    if(gelenVeri?.image_url != null){
+                        val tamUrl = "https://catrina-klephtic-semivolcanically.ngrok-free.dev/"+gelenVeri.image_url
+                        Glide.with(requireContext())
+                            .load(tamUrl)
+                            .circleCrop()
+                            .placeholder(android.R.drawable.ic_menu_camera)
+                            .error(android.R.drawable.sym_def_app_icon)
+                            .into(binding.profilView)
+                    }else{
+                        binding.profilView.setImageResource(android.R.drawable.sym_def_app_icon)
+                    }
+
+                }else{
+                    Log.e("HATA", "Profil alınamadı: ${response.code()} - ${response.errorBody()?.string()}")
+                }
+            }
+
+            override fun onFailure(call: Call<SohbetModel?>, t: Throwable) {
+                Log.e("HATA", "Profil alınamadı: ${t.message}")
             }
         })
     }
