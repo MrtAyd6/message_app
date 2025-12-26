@@ -46,5 +46,8 @@
         <argument
             android:name="hedefKisi"
             app:argType="string" />
+        <action
+            android:id="@+id/action_sohbetFragment_to_anaSayfaFragment"
+            app:destination="@id/anaSayfaFragment" />
     </fragment>
 </navigation>

@@ -7,6 +7,8 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
@@ -136,6 +138,14 @@ class SohbetFragment : Fragment() {
 
                 binding.mesajText.setText("")
             }
+        }
+
+        binding.geriButton.setOnClickListener {
+            val navOption = NavOptions.Builder()
+                .setPopUpTo(R.id.anaSayfaFragment, true)
+                .build()
+            val action = SohbetFragmentDirections.actionSohbetFragmentToAnaSayfaFragment()
+            findNavController().navigate(action, navOption)
         }
     }
 

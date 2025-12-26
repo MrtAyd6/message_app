@@ -11,7 +11,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@color/white"
+        android:background="@drawable/mesaj_arkaplan"
+        android:backgroundTint="@color/gray_800"
         android:padding="10dp"
         android:layout_gravity="start"
         android:visibility="visible">
@@ -23,14 +24,15 @@
             android:text="Ahmet"
             android:textStyle="bold"
             android:textColor="#E91E63"
-            android:textSize="12sp"/>
+            android:textSize="12sp"
+            android:visibility="gone"/>
 
         <TextView
             android:id="@+id/GelenIcerikTxt"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text = "Selam"
-            android:textColor="@color/black"
+            android:textColor="@color/white"
             android:textSize="16sp" />
 
         <TextView
@@ -39,7 +41,7 @@
             android:layout_height="wrap_content"
             android:text="00:00"
             android:textSize="10sp"
-            android:textColor="#808080"
+            android:textColor="@color/gray_100"
             android:layout_gravity="end"
             android:layout_marginTop="2dp"/>
 
@@ -50,7 +52,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="#DCF8C6"
+        android:background="@drawable/mesaj_arkaplan"
+        android:backgroundTint="@color/emerald_700"
         android:padding="10dp"
         android:layout_gravity="end"
         android:visibility="gone">
@@ -59,7 +62,7 @@
             android:id="@+id/gidenIcerikTxt"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#E91E63"
+            android:textColor="@color/white"
             android:text="iyi"
             android:textSize="16sp"/>
 
@@ -69,7 +72,7 @@
             android:layout_height="wrap_content"
             android:text="00:00"
             android:textSize="10sp"
-            android:textColor="#555555"
+            android:textColor="@color/gray_100"
             android:layout_gravity="end"
             android:layout_marginTop="2dp"/>
 
