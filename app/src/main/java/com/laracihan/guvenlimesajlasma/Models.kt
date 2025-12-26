@@ -24,3 +24,9 @@ data class MesajPaketi(
     var content: String, // Şifrelenmiş mesaj buraya gelecek
     val time: String
 ) : Serializable
+
+data class SohbetModel(
+    val username: String,
+    //val sonMesaj: String
+    val image_url: String?
+)
