@@ -59,6 +59,7 @@
             android:id="@+id/gidenIcerikTxt"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:textColor="#E91E63"
             android:text="iyi"
             android:textSize="16sp"/>
 

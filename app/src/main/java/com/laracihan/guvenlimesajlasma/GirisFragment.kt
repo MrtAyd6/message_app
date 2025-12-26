@@ -36,53 +36,18 @@ class GirisFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        //Hafızayı kontrol et
+        val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
+        val kayitliKullanici = sharedPref.getString("USERNAME", null) //Kayıtlı isim?
 
-        //Retrofit kurulumu
-        val retrofit = Retrofit.Builder()
-            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-
-        val apiService = retrofit.create(ApiService::class.java)
-
-/*
-        //Test için: giriş yapmayı dene
-        apiService.girisYap("ahmet","123456").enqueue(object : Callback<GirisCevap> {
-            override fun onResponse(call: Call<GirisCevap?>, response: Response<GirisCevap?>) {
-                val cevap = response.body()
-
-                if(cevap?.durum == "BAŞARILI") {
-                    Log.e("GİRİŞ", "Hoşgeldin ${cevap.kullanici_adi} (ID: ${cevap.kullanici_id}")
-
-                    //telefona kaydet
-                    val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
-                    with(sharedPref.edit()){
-                        putInt("USER_ID", cevap.kullanici_id!!) //ID'yi kaydet
-                        putString("USERNAME", cevap.kullanici_adi) // İsmi kaydet
-                        apply() //Değişiklikleri uygula
-                    }
-                    // 2. SOCKET BAĞLANTISINI BURADA BAŞLATIYORUZ
-                    // Kullanıcı ID'sini socket sunucusuna tanıtmak için gönderiyoruz
-                    SocketManager.socketiBaslat(cevap.kullanici_id!!)
-                    SocketManager.baglan()
-                    Log.d("SOCKET", "Socket bağlantısı tetiklendi.")
-                    // 3. Mesajlar ekranına yönlendir...
-
-                    SocketManager.mesajGonder("selam canım", 1)
-
-
-
-                    Log.d("HAFIZA", "Kullanıcı bilgileri telefona kaydedildi")
-                } else{
-                    Log.e("GİRİŞ", "HATA: ${cevap?.mesaj}")
-                }
-            }
-
-            override fun onFailure(call: Call<GirisCevap?>, t: Throwable) {
-                Log.e("HATA", "Bağlantı yok")
-            }
-        })
-        */
+        //kayıtlı biri varsa listeye geç
+        if(kayitliKullanici != null) {
+            val navOption = NavOptions.Builder()
+                .setPopUpTo(R.id.girisFragment, true)
+                .build()
+            val action = GirisFragmentDirections.actionGirisFragmentToAnaSayfaFragment()
+            findNavController().navigate(action, navOption)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -94,7 +59,7 @@ class GirisFragment : Fragment() {
         }
 
         binding.girisButton.setOnClickListener {
-            val kAdi = binding.emailText.text.toString().trim()
+            val kAdi = binding.kullaniciAdiText.text.toString().trim()
             val sifre = binding.parolaText.text.toString().trim()
 
             if (kAdi.isNotEmpty() && sifre.isNotEmpty()){

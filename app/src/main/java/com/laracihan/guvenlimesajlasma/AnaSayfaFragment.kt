@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.laracihan.guvenlimesajlasma.databinding.FragmentAnaSayfaBinding
@@ -49,6 +50,8 @@ class AnaSayfaFragment : Fragment() {
         binding.sohbetlerRecyclerView.adapter = adapter
 
         kullanicilariGetir()
+
+        binding.ekleButton.setOnClickListener { cikisYap() }
     }
 
     private fun kullanicilariGetir() {
@@ -80,6 +83,19 @@ class AnaSayfaFragment : Fragment() {
                 Log.e("UsersActivity", "Hata: ${t.message}")
             }
         })
+    }
+
+    private fun cikisYap(){
+        val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
+        val editor = sharedPref.edit()
+        editor.clear()  //hafızayı temizle
+        editor.apply()
+
+        val navOption = NavOptions.Builder()
+            .setPopUpTo(R.id.anaSayfaFragment, true)
+            .build()
+        val action = AnaSayfaFragmentDirections.actionAnaSayfaFragmentToGirisFragment()
+        findNavController().navigate(action,navOption)
     }
 
     private fun sohbetEkraniniAc(hedefKisi: String) {

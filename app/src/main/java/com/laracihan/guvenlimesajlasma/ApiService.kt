@@ -1,27 +1,32 @@
 package com.laracihan.guvenlimesajlasma
 
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 
 interface ApiService {
-    //Backend rotası: /kayit-ol/:kadi/:sifre
-    @GET("/kayit-ol/{kadi}/{sifre}")
+
+
+    //Resimli kayıt rotası
+    @Multipart
+    @POST("/kayit-ol")
     fun kayitOl(
-        @Path("kadi") kadi: String,
-        @Path("sifre") sifre: String
-    ): Call <KayitCevap>
+        @Part("username") username: RequestBody,    //Kullanıcı adı metin
+        @Part image: MultipartBody.Part                    //resim dosya olarak
+    ): Call<ResponseBody>   //String cevap bekle
 
     @POST("/giris-yap")
     fun girisYap(
         @Body istek: GirisIstegi
     ): Call<GirisCevabi>
 
-    //Mesaj geçmişini getir
-    @GET("/mesajlar")
-    fun gecmisMesajlariGetir(): Call<List<MesajPaketi>>
 
     //İki kişi arasındaki mesajları getir
     @GET("/mesajlar/{user1}/{user2}")
@@ -33,4 +38,7 @@ interface ApiService {
     //diğer kullanıcıları getir
     @GET("/kullanicilar/{benimAdim}")
     fun kullanicilariGetir(@Path("benimAdim") benimAdim: String): Call<List<SohbetModel>>
+
+    @GET("/kullanici/{alici}")
+    fun aliciGetir(@Path("alici") alici: String): Call<SohbetModel>
 }
