@@ -7,7 +7,6 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bumptech.glide.Glide
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
@@ -19,9 +18,6 @@ import retrofit2.Callback
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 
 class SohbetFragment : Fragment() {
@@ -36,7 +32,7 @@ class SohbetFragment : Fragment() {
     // Kullanıcı bilgileri (SharedPreferences'tan gelecek)
     private var benimAdim: String = "Anonim"
     private var hedefKisi: String = "" // Konuşulan kişi
-
+    private var benimParolam: String = ""
 
 
     override fun onCreateView(
@@ -52,6 +48,7 @@ class SohbetFragment : Fragment() {
         super.onCreate(savedInstanceState)
         val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
         benimAdim = sharedPref.getString("USERNAME", "Anonim") ?: "Anonim"
+        benimParolam = sharedPref.getString("PASSWORD", "")!!
 
         try {
             mSocket = IO.socket("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
@@ -74,8 +71,21 @@ class SohbetFragment : Fragment() {
                     val icerik = gelenVeri.getString("content")
                     val zaman = if(gelenVeri.has("time")) gelenVeri.getString("time") else ".."
 
+                    //des çözme
+                    //benim gönderdiğim mesaj çözülemeyeceği için çözmeye uğraşma
+                    var gosterilecekMesaj = ""
+
+                    if(gonderen == benimAdim){
+                        //kendi mesajını veritabanından alma
+                        return@on   //kendi mesajımı ekledim işlem yapma
+                    }else{
+                        //Karşıdan gelen mesaj benim şifremle şifrelendi
+                        gosterilecekMesaj = DESUtil.desifrele(icerik, benimParolam)
+                    }
+
+
                     activity?.runOnUiThread {
-                        mesajListesi.add(MesajPaketi(gonderen, alici, icerik, zaman))
+                        mesajListesi.add(MesajPaketi(gonderen, alici, gosterilecekMesaj, zaman))
                         adapter.notifyItemInserted(mesajListesi.size - 1)
                         binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
                     }
@@ -106,12 +116,24 @@ class SohbetFragment : Fragment() {
             val mesajMetni = binding.mesajText.text.toString()
 
             if (mesajMetni.isNotEmpty()) {
+                //Des şifreleme
+                val sifreliMesaj = DESUtil.sifrele(mesajMetni, benimParolam)
+                Log.d("DES", "Giden Şifresiz: $mesajMetni")
+                Log.d("DES", "Giden Şifreli: $sifreliMesaj")
+
                 val veriPaketi = JSONObject()
                 veriPaketi.put("sender", benimAdim)
                 veriPaketi.put("receiver", hedefKisi)
-                veriPaketi.put("content", mesajMetni)
+                veriPaketi.put("content", sifreliMesaj)
 
                 mSocket.emit("mesaj_gonder", veriPaketi)
+
+                //Ekrana kendi mesajını ekle
+                val simdi = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                mesajListesi.add(MesajPaketi(benimAdim, hedefKisi, mesajMetni, simdi ))
+                adapter.notifyItemInserted(mesajListesi.size - 1)
+                binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
+
                 binding.mesajText.setText("")
             }
         }
@@ -135,11 +157,30 @@ class SohbetFragment : Fragment() {
                 response: Response<List<MesajPaketi>?>
             ) {
                 if(response.isSuccessful){
-                    mesajListesi.clear()
-                    mesajListesi.addAll(response.body()!!)
-                    adapter.notifyDataSetChanged()
-                    if(mesajListesi.isNotEmpty()){
-                        binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
+                    val gelenListe = response.body()
+
+                    if( gelenListe != null){
+                        mesajListesi.clear()    //Eski listeyi temizle
+
+                        //Döngü ile mesajları çöz ve ekle
+                        for (mesaj in gelenListe){
+                            //gelen şifreli içeriği al
+                            val sifreliIcerik = mesaj.content
+
+                            //kendi parolamla çöz
+                            val cozulmusIcerik = DESUtil.desifrele(sifreliIcerik, benimParolam)
+
+                            //mesaj nesnesinin içeriğini güncelle
+                            mesaj.content = cozulmusIcerik
+
+                            //listeye ekle
+                            mesajListesi.add(mesaj)
+                        }
+
+                        adapter.notifyDataSetChanged()
+                        if(mesajListesi.isNotEmpty()){
+                            binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
+                        }
                     }
                 }
             }
