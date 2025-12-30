@@ -11,11 +11,15 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.laracihan.guvenlimesajlasma.databinding.FragmentAnaSayfaBinding
+import io.socket.client.IO
+import io.socket.client.Socket
+import org.json.JSONArray
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.net.URISyntaxException
 
 
 class AnaSayfaFragment : Fragment() {
@@ -24,6 +28,8 @@ class AnaSayfaFragment : Fragment() {
 
     private val sohbetListesi = ArrayList<SohbetModel>()
     private var benimAdim: String = ""
+
+    private lateinit var mSocket: Socket
 
 
     override fun onCreateView(
@@ -50,6 +56,43 @@ class AnaSayfaFragment : Fragment() {
         binding.sohbetlerRecyclerView.adapter = adapter
 
         kullanicilariGetir()
+
+        //socket bağlantısı ve online takibi
+        try {
+            mSocket = IO.socket("https://catrina-klephtic-semivolcanically.ngrok-free.dev")
+            mSocket.connect()
+
+            //Bağlanınca sunucuya ben geldim de
+            mSocket.on(Socket.EVENT_CONNECT){
+                Log.d("SOCKET", "Bağlandı")
+                mSocket.emit("ben_geldim", benimAdim)
+            }
+
+            //Sunucudan gelen online_listesini dinle
+            mSocket.on("online_listesi") { args ->
+                if(args.isNotEmpty()){
+                    val onlineKullanicilar = args[0] as JSONArray
+                    val onlineKullaniciIsimleri = ArrayList<String>()
+
+                    //JSON arrayi listeye çevir
+                    for(i in 0 until onlineKullanicilar.length()){
+                        onlineKullaniciIsimleri.add(onlineKullanicilar.getString(i))
+                    }
+
+                    activity?.runOnUiThread {
+                        //Mevcut listeyi güncelle
+                        for(kullanici in sohbetListesi){
+                            kullanici.isOnline = onlineKullaniciIsimleri.contains(kullanici.username)
+                        }
+
+                        binding.sohbetlerRecyclerView.adapter?.notifyDataSetChanged()
+                        Log.d("Socket", "liste güncellendi")
+                    }
+                }
+            }
+        }catch (e: URISyntaxException) {
+            Log.e("Socket", "URL hatası: ${e.message}")
+        }
 
         binding.ekleButton.setOnClickListener { cikisYap() }
     }
@@ -86,6 +129,10 @@ class AnaSayfaFragment : Fragment() {
     }
 
     private fun cikisYap(){
+        if(::mSocket.isInitialized){
+            mSocket.disconnect()
+        }
+
         val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
         val editor = sharedPref.edit()
         editor.clear()  //hafızayı temizle
@@ -105,15 +152,20 @@ class AnaSayfaFragment : Fragment() {
     }
 
 
+    override fun onStop() {
+        super.onStop()
+        if(::mSocket.isInitialized && mSocket.connected()){
+            mSocket.disconnect()
+            mSocket.off("online_listesi")
+            Log.d("Socket", "Uygulama arka plana geçti, bağlantı kesildi.")
+        }
+    }
 
-
-
-
-
-
-    override fun onDestroy() {
-        super.onDestroy()
-        _binding = null
-
+    override fun onStart() {
+        super.onStart()
+        if(::mSocket.isInitialized && !mSocket.connected()){
+            mSocket.connect()
+            Log.d("SOCKET", "Uygulama ön plana geldi, tekrar bağlanılıyor.")
+        }
     }
 }

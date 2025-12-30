@@ -28,5 +28,6 @@ data class MesajPaketi(
 data class SohbetModel(
     val username: String,
     //val sonMesaj: String
-    val image_url: String?
+    val image_url: String?,
+    var isOnline: Boolean = false
 )

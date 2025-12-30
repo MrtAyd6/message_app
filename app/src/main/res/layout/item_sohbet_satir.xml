@@ -2,6 +2,7 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="8dp"
@@ -36,16 +37,20 @@
             android:textColor="@color/white"
             android:textSize="18sp"
             android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@+id/profilResmi"
             app:layout_constraintStart_toEndOf="@+id/profilResmi"
             app:layout_constraintTop_toTopOf="@+id/profilResmi" />
 
-        <TextView
-            android:id="@+id/sonMesaj"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Son mesaj içeriği..."
-            app:layout_constraintStart_toStartOf="@+id/kullaniciAdi"
-            app:layout_constraintTop_toBottomOf="@+id/kullaniciAdi" />
+        <View
+            android:id="@+id/onlineDurumView"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/shape_nokta"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

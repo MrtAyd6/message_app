@@ -1,6 +1,7 @@
 package com.laracihan.guvenlimesajlasma
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -43,6 +44,13 @@ class SohbetAdapter(
         //Tıklanan kişinin adını yolla
         holder.itemView.setOnClickListener {
             onSohbetClick(sohbet.username)
+        }
+
+        //Online kontrolü
+        if(sohbet.isOnline){
+            holder.binding.onlineDurumView.visibility = View.VISIBLE
+        }else{
+            holder.binding.onlineDurumView.visibility = View.GONE
         }
     }
 

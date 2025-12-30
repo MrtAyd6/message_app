@@ -63,7 +63,10 @@ class SohbetFragment : Fragment() {
                 odaBilgisi.put("kimle", hedefKisi)
 
                 mSocket.emit("odaya_katil", odaBilgisi)
+                mSocket.emit("ben_geldim", benimAdim)
             }
+
+
 
             mSocket.on("mesaj_geldi") { args ->
                 if (args.isNotEmpty() && args[0] != null) {
