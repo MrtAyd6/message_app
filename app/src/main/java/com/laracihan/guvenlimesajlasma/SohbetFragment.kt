@@ -14,6 +14,7 @@ import com.bumptech.glide.Glide
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
 import io.socket.client.IO
 import io.socket.client.Socket
+import org.json.JSONArray
 import org.json.JSONObject
 import retrofit2.Call
 import retrofit2.Callback
@@ -66,6 +67,24 @@ class SohbetFragment : Fragment() {
                 mSocket.emit("ben_geldim", benimAdim)
             }
 
+            mSocket.on("online_listesi") { args ->
+                if(args.isNotEmpty()){
+                    val onlineKullanicilar = args[0] as JSONArray
+                    val onlineKullaniciIsımleri = ArrayList<String>()
+
+                    for (i in 0 until onlineKullanicilar.length()){
+                        onlineKullaniciIsımleri.add(onlineKullanicilar.getString(i))
+                    }
+
+                    activity?.runOnUiThread {
+                        if(onlineKullaniciIsımleri.contains(hedefKisi)){
+                            binding.cevrimiciText.text = "Çevrimiçi"
+                        }else{
+                            binding.cevrimiciText.text = "Çevrimdışı"
+                        }
+                    }
+                }
+            }
 
 
             mSocket.on("mesaj_geldi") { args ->
