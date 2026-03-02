@@ -36,6 +36,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+//Web sitelerinin sunucuya erişmesine izin ver
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsPolicy", policy =>
+    {
+        policy.SetIsOriginAllowed(origin => true)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+builder.Services.AddSignalR();
+
 var app = builder.Build();
 
 
@@ -50,6 +64,8 @@ if (app.Environment.IsDevelopment())
 //Gelen istekleri https'e yönlendir
 app.UseHttpsRedirection();
 
+app.UseCors("CorsPolicy");
+
 app.UseAuthentication();    //kimlik sorma
 
 //Kimlik Doğrulama
@@ -57,5 +73,7 @@ app.UseAuthorization();
 
 //URL isteklerini yönlendir
 app.MapControllers();
+
+app.MapHub<Server.Hubs.ChatHub>("/chatHub");    //Canlı bağlantı endpointi
 
 app.Run();
