@@ -1,5 +1,10 @@
 using Server.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+ 
+
 
 var builder = WebApplication.CreateBuilder(args);       //Uygulamayı inşa eden builder
 
@@ -16,6 +21,21 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+var jwtKey = builder.Configuration.GetSection("Jwt:Key").Value;
+var keyByteArray = Encoding.UTF8.GetBytes(jwtKey!);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(keyByteArray),
+            ValidateIssuer = false,
+            ValidateAudience = false
+        };
+    });
+
 var app = builder.Build();
 
 
@@ -29,6 +49,8 @@ if (app.Environment.IsDevelopment())
 
 //Gelen istekleri https'e yönlendir
 app.UseHttpsRedirection();
+
+app.UseAuthentication();    //kimlik sorma
 
 //Kimlik Doğrulama
 app.UseAuthorization();
