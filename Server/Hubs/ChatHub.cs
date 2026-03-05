@@ -23,19 +23,21 @@ namespace Server.Hubs
             //Tokendan bilgileri okuma
             var userId = int.Parse(Context.UserIdentifier!);
             var username = Context.User?.Identity?.Name;
+            
+            var currentTime = DateTime.UtcNow;
 
             var newMessage = new Message
             {
                 SenderId = userId,
                 ReceiverId = 0,
                 Content = message,
-                Timestamp = DateTime.UtcNow
+                Timestamp = currentTime
             };
 
             _context.Messages.Add(newMessage);
             await _context.SaveChangesAsync();
 
-            await Clients.All.SendAsync("ReceiveMessage", username, message);
+            await Clients.All.SendAsync("ReceiveMessage", username, message, currentTime);
         }
     }
 }
