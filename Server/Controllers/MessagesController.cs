@@ -55,7 +55,7 @@ namespace Server.Controllers
                     user = m.SenderId == myId
                             ? User.Identity!.Name
                             : _context.Users.FirstOrDefault(u => u.Id == m.SenderId)!.Username,
-                    messages = m.Content,
+                    message = m.Content,
                     timestamp = m.Timestamp
                 })
                 .ToListAsync();
