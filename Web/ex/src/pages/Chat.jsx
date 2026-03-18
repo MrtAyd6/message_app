@@ -72,7 +72,7 @@ function Chat(){
         //Kullanıcıları getir
         const fetchUsers = async () => {
             try {
-                const response = await fetch("http://localhost:5186/api/users", {
+                const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/users`, {
                     headers: { "Authorization": `Bearer ${token}` }
                 });
                 if(response.ok){
@@ -83,31 +83,9 @@ function Chat(){
         };
         fetchUsers();
 
-        /*
-        //Geçmiş mesajları getir
-        const fetchPastMessages = async () => {
-            try {
-                const response = await fetch("http://localhost:5186/api/messages", {
-                    headers: { "Authorization": `Bearer ${token}`}
-                });
-
-                if(response.ok){
-                    const data = await response.json();
-                    setMessages(data);  //Veritabanından gelen mesajları hafızaya al
-                }else if(response.status === 401){
-                    //Token süresi dolmulsa çıkış yap
-                    handleLogout();
-                }
-            }catch (error){
-                console.error("Geçmiş mesajlar çekilemedi: ", error);
-            }
-        };
-        fetchPastMessages();
-        */
-
         //Canlı SignalR bağlantısı
         const newConnection = new HubConnectionBuilder()
-            .withUrl("http://localhost:5186/chatHub", {
+            .withUrl(import.meta.env.VITE_SIGNALR_HUB_URL, {
                 //WebSocket üzerinden bağlanırken tokenı ilet
                 accessTokenFactory: () => token
             })
@@ -150,7 +128,7 @@ function Chat(){
 
         try{
             //sadece iki kişi arasındaki mesajları getir
-            const response = await fetch(`http://localhost:5186/api/messages/${user.id}`, {
+            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/messages/${user.id}`, {
                 headers: { "Authorization": `Bearer ${token}`}
             });
             if(response.ok){

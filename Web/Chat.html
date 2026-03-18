@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/Chat.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar my-avatar"></div>
+                    <h2 id="myProfileName">Profilim</h2>
+                </div>
+
+                <div class="header-action">
+                    <span class="icon"><i class="fa-bell fa-solid"></i></span>
+                    <span class="icon cursor-pointer" id="logoutBtn" title="Çıkış Yap"><i class="fa-right-from-bracket fa-solid"></i></span>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <input type="text" placeholder="Sohbetlerde ara..">
+            </div>
+
+            <div id="chatList" class="chat-list">
+                <div class="chat-item active">
+                    <div class="avatar online"></div>
+                    <div class="chat-details">
+                        <div class="chat-name-time">
+                            <h4>Selin Yılmaz</h4>
+                            <span class="time">14:25</span>
+                        </div>
+                        <p class="last-message">Akşam için planımız ne?</p>
+                    </div>
+                    <div class="unread-badge">2</div>
+                </div>
+
+                <div class="chat-item">
+                    <div class="avatar"></div>
+                    <div class="chat-details">
+                        <div class="chat-name-time">
+                            <h4>Yazılım ekibi</h4>
+                            <span class="time">13:10</span>
+                        </div>
+                        <p class="last-message">Can: Yeni sürüm yayında</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="chat-area">
+            <header class="chat-header">
+                <div class="chat-partner-info">
+                    <div class="avatar"></div>
+                    <div>
+                        <h3 id="chatPartnerName">Kişi seçin</h3>
+                        <span id="chatPartnerStatus" class="status"></span>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <span class="icon"><i class="fa-solid fa-phone"></i></span>
+                    <span class="icon"><i class="fa-solid fa-video"></i></span>
+                    <span class="icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="icon"><i class="fa-solid fa-ellipsis-vertical"></i></span>
+                </div>
+            </header>
+
+            <div id="messagesContainer" class="messages-container"></div>
+
+            <div class="chat-input-area">
+                <span class="icon"><i class="fa-regular fa-face-smile"></i></span>
+                <span class="icon"><i class="fa-solid fa-paperclip"></i></span>
+                <input type="text" id="mesaj-girdisi" placeholder="Mesajınızı buraya yazın..">
+                <span class="icon" style="cursor: pointer;" id="sendBtn"><i class="fa-solid fa-paper-plane text-primary"></i></span>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script src="js/ChatScript.js"></script>
+</body>
+</html>

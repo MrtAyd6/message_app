@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/Auth.css">
+</head>
+<body>
+    <div class="kapsayici">
+        <div class="baslik-alani">
+            <div class="logo-kutusu">
+                <i class="fa-regular fa-comment-dots"></i>
+            </div>
+            <h1>NovaChat</h1>
+            <p>Geleceğin mesajlaşma deneyimi</p>
+        </div>
+        
+        <div class="auth-karti">
+            <div class="sekme-butonlari">
+                <button id="btn-giris" class="sekme-btn aktif">Giriş Yap</button>
+                <button id="btn-kayit" class="sekme-btn">Kayıt Ol</button>
+            </div>
+            
+            <div class="formlar-kapsayicisi">
+                <form id="form-giris" class="form-alani aktif-form">
+                    <div class="form-grubu">
+                        <label>KULLANICI ADI</label>
+                        <div class="input-kutusu">
+                            <i class="fa-regular fa-envelope ikon"></i>
+                            <input type="text" id="login-username" placeholder="Kullanıcı adınızı girin" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grubu">
+                        <div class="label-satiri">
+                            <label>ŞİFRE</label>
+                            <a href="#" class="unuttum-linki">Unuttum?</a>
+                        </div>
+                        <div class="input-kutusu">
+                            <i class="fa-solid fa-lock ikon"></i>
+                            <input type="password" id="login-password" placeholder="*******" required>
+                            <i class="fa-regular fa-eye ikon goz-ikonu"></i>
+                        </div>
+                    </div>
+
+                    <button type="button" class="ana-buton" onclick="girisYap()">Sohbete Başla</button>
+                </form>
+
+                <form id="form-kayit" class="form-alani">
+                    <div class="form-grubu">
+                        <label>KULLANICI ADI BELİRLEYİN</label>
+                        <div class="input-kutusu">
+                            <i class="fa-regular fa-envelope ikon"></i>
+                            <input type="text" id="register-username" placeholder="MRT_57" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grubu">
+                        <label>ŞİFRE BELİRLEYİN</label>
+                        <div class="input-kutusu">
+                            <i class="fa-solid fa-lock ikon"></i>
+                            <input type="password" id="register-password" placeholder="En az 6 karakter" required>
+                            <i class="fa-regular fa-eye ikon goz-ikonu"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-grubu">
+                        <label>ŞİFRENİZİ DOĞRULAYIN</label>
+                        <div class="input-kutusu">
+                            <i class="fa-solid fa-lock ikon"></i>
+                            <input type="password" id="register-password-verify" placeholder="Şifrenizi tekrar girin" required>
+                            <i class="fa-regular fa-eye ikon goz-ikonu"></i>
+                        </div>
+                    </div>
+
+                    <button type="button" class="ana-buton" onclick="kayitOl()">Hesabımı Oluştur</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/AuthScript.js"></script>
+</body>
+</html>
