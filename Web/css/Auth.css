@@ -1,0 +1,204 @@
+:root{
+    --arka-plan: #0b101e;
+    --kart-arka-plan: #151a2b;
+    --kutu-arka-plan: #131829;
+    --ana-renk: #8b5cf6;
+    --yazi-beyaz: #ffffff;
+    --yazi-gri: #8b94a7;
+    --border-renk: #262d40;
+    --kose-ovalligi: 12px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body{
+    background-color: var(--arka-plan);
+    color: var(--yazi-beyaz);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.kapsayici{
+    width: 100%;
+    max-width: 400px;
+    padding: 20px;
+}
+
+.baslik-alani{
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.logo-kutusu{
+    background-color: var(--ana-renk);
+    width: 50px;
+    height: 50px;
+    margin: 0 auto 15px auto;
+    border-radius: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: 24px;
+    box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+}
+
+.baslik-alani h1{
+    font-size: 24px;
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+}
+
+.baslik-alani p{
+    color: var(--yazi-gri);
+    font-size: 14px;
+}
+
+.auth-karti{
+    background-color: var(--kart-arka-plan);
+    padding: 30px;
+    border-radius: var(--kose-ovalligi);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.sekme-butonlari{
+    display: flex;
+    background-color: var(--kutu-arka-plan);
+    border-radius: var(--kose-ovalligi);
+    padding: 5px;
+    margin-bottom: 25px;
+}
+
+.sekme-btn{
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--yazi-gri);
+    padding: 10px 0;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.sekme-btn.aktif{
+    background-color: var(--ana-renk);
+    color: var(--yazi-beyaz);
+}
+
+.form-grubu{
+    margin-bottom: 20px;
+}
+
+.label-satiri{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.form-grubu label {
+    display: block;
+    color: var(--yazi-gri);
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.unuttum-linki{
+    color: var(--ana-renk);
+    font-size: 12px;
+    text-decoration: none;
+    margin-bottom: 8px;
+}
+
+.input-kutusu{
+    display: flex;
+    align-items: center;
+    background-color: var(--kutu-arka-plan);
+    border: 1px solid var(--border-renk);
+    border-radius:  var(--kose-ovalligi);
+    padding: 12px 15px;
+    transition: 0.3s;
+    opacity: 0.6;
+}
+
+.input-kutusu:focus-within{
+    border-color: var(--ana-renk);
+}
+
+.input-kutusu .ikon{
+    color: var(--yazi-gri);
+    font-size: 16px;
+    margin-right: 12px;
+}
+
+.input-kutusu .goz-ikonu{
+    margin-right: 0;
+    margin-left: 10px;
+    cursor: pointer;
+}
+
+.input-kutusu input{
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--yazi-beyaz);
+    outline: none;
+    font-size: 14px;
+}
+
+.ana-buton{
+    width: 100%;
+    background-color: var(--ana-renk);
+    color: var(--yazi-beyaz);
+    border: none;
+    padding: 14px;
+    border-radius: var(--kose-ovalligi);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: 0.3s;
+}
+
+.ana-buton:hover{
+    background-color: #7c4bf0;
+}
+
+.formlar-kapsayicisi{
+    position: relative;
+    transition: height 0.4s ease-in-out;
+    overflow: hidden;
+}
+
+.form-alani{
+    position: absolute;
+    width: 100%;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.4s ease-in-out;
+}
+
+#form-giris:not(.aktif-form){
+    transform: translateX(-30px);
+}
+
+#form-kayit:not(.aktif-form){
+    transform: translateX(30px);
+}
+
+.form-alani.aktif-form{
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}

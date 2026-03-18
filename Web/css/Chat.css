@@ -1,0 +1,232 @@
+:root{
+    --bg-main: #1e1e2d;
+    --bg-sidebar: #151521;
+    --bg-hover: #2a2a3f;
+    --primary-purple: #6c5ce7;
+    --text-light: #f1f2f6;
+    --text-muted: #a4b0be;
+    --border-color: #2f3542;
+    --glass-bg: rgba(47, 53, 66, 0.6);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body{
+    background-color: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.app-container{
+    background-color: var(--bg-main);
+    display: flex;
+    width: 100%;
+    height: 100%;
+    color: var(--text-light);
+    overflow: hidden;
+}
+
+.sidebar{
+    width: 350px;
+    background-color: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border-color);
+}
+
+.sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px;
+    align-items: center;
+}
+
+.user-profile{
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.avatar {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background-color: #555;
+    position: relative;
+}
+
+.avatar.online::after{
+    background-color: #2ed573;
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-sidebar);
+}
+
+.search-bar{
+    padding: 0, 20px, 20px;
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+.search-bar input{
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 20px;
+    border: none;
+    background-color: var(--bg-main);
+    color: var(--text-light);
+    outline: none;
+}
+
+.chat-list{
+    flex: 1;
+    overflow-y: auto;
+}
+
+.chat-item{
+    display: flex;
+    padding: 15px 20px;
+    gap: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.chat-item:hover, .chat-item.active{
+    background-color: var(--bg-hover);
+    border-radius: 15px;
+    margin: 5px 5px 5px 5px ;
+}
+
+.chat-details{
+    flex: 1;
+}
+
+.chat-name-time{
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.time {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.last-message{
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: ellipsis;
+    max-width: 200px;
+}
+
+.unread-badge{
+    background-color: var(--primary-purple);
+    color: white;
+    font-size: 0.8rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    height: fit-content;
+}
+
+.chat-area{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-header{
+    display: flex;
+    justify-content: space-between;
+    padding: 20px 30px;
+    background-color: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.chat-partner-info{
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.status{
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.chat-header-actions .icon {
+    margin-left: 20px;
+    cursor: pointer;
+    font-size: 1.2rem;
+}
+
+.messages-container{
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.message{
+    max-width: 60%;
+    padding: 15px 20px;
+    position: relative;
+    line-height: 1.5;
+}
+
+.message .msg-time{
+    display: block;
+    text-align: right;
+    font-size: 0.75rem;
+    margin-top: 8px;
+    opacity: 0.7;
+}
+
+.incoming{
+    align-self: flex-start;
+    background-color: var(--glass-bg);
+    border-radius: 15px 15px 15px 0;
+}
+
+.outgoing{
+    align-self: flex-end;
+    background-color: var(--primary-purple);
+    border-radius: 15px 15px 0 15px;
+}
+
+.chat-input-area{
+    display: flex;
+    align-items: center;
+    padding: 20px 30px;
+    background-color: var(--bg-sidebar);
+    gap: 15px;
+}
+
+.chat-input-area input{
+    flex: 1;
+    padding: 15px 20px;
+    border-radius: 25px;
+    border: none;
+    background-color: var(--bg-main);
+    color: var(--text-light);
+    outline: none;
+    font-size: 1rem;
+}
+
+.icon{
+    cursor: pointer;
+}

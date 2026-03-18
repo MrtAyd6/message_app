@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Server.Hubs;
 
 namespace Server.Controllers
 {
@@ -22,10 +23,21 @@ namespace Server.Controllers
 
             // diğer kullanıcıların ID ve isimlerini al
             var users = await _context.Messages.Select(m => m.SenderId).Distinct().ToListAsync();   //Hata önleme
-            var userList = await _context.Users
+            var dbUsers = await _context.Users
                 .Where(u => u.Id != myId)
-                .Select( u => new { u.Id, u.Username })
+                .Select( u => new
+                {
+                    u.Id,
+                    u.Username,
+                })
                 .ToListAsync();
+
+            var userList = dbUsers.Select(u => new
+            {
+                u.Id,
+                u.Username,
+                IsOnline = Hubs.ChatHub.OnlineUsers.ContainsKey(u.Id)
+            }).ToList();
 
             return Ok(userList);
         }
