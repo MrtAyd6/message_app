@@ -53,3 +53,11 @@ data class MesajPaketi(
     var content: String,
     val time: String
 ) : Serializable
+
+// Güvenlik Kalkanı Modeli (.NET /api/system/security uyumlu)
+data class GuvenlikDurumuCevabi(
+    val encryptionEnabled: Boolean = true,
+    val mode: String? = null,
+    val algorithm: String? = null,
+    val message: String? = null
+)

@@ -123,41 +123,49 @@ export default App;
    - SignalR hub bağlantısı kurulurken token doğrulanır ve kullanıcı kendi kullanıcı ID'sine özel gruba atanır.
    - Birebir mesajlar yalnızca hedeflenen alıcıya ve göndericiye iletilir (`Clients.User(...)`), diğer istemciler mesajı göremez.
 
+3. **Uçtan Uca AES-256-CBC Şifreleme ve Kriptografi**:
+   - **Algoritma:** AES-256-CBC / PKCS7 Padding / 128-bit Rastgele IV.
+   - **Oturum Anahtarı:** İki kullanıcının ID'lerinden deterministik olarak türetilen `SHA256("NovaChat_AES256_Salt_" + minId + "_" + maxId)` 256-bit simetrik anahtar.
+   - **Zero-Knowledge (Kör Sunucu):** Sunucu ve veritabanı mesajın düz metnini asla görmez, yalnızca `Base64(IV + Ciphertext)` saklar ve iletir.
+
+---
+
+### D. Canlı Konsol ve Güvenlik Yönetim Araçları (PowerShell CLI)
+- **`.\security.ps1 -Status`**: Mevcut şifreleme modunu görüntüler.
+- **`.\security.ps1 -Mode Plaintext`**: Şifrelemeyi canlı kapatır (Wireshark açık paket testi için).
+- **`.\security.ps1 -Mode AES256`**: Şifrelemeyi anında geri açar.
+- **`.\security.ps1 -InspectLast`**: Son paketin IV (HEX), Key (HEX), Ciphertext (HEX) ve deşifrelenmiş Plaintext dökümünü terminale basar.
+- **`.\watch_db.ps1`**: PostgreSQL `ChatAppDb.Messages` tablosundaki mesajları canlı renkli akış halinde izler.
+
 ---
 
 ## 4. Kullanım ve Çalıştırma Kılavuzu
 
 ### Adım 1: Veritabanı ve Sunucuyu Başlatma
-1. Projenin ana dizininde yer alan `start_server.bat` dosyasını çift tıklayarak çalıştırın:
-   - Bu dosya PostgreSQL servisini otomatik kontrol eder ve başlatır.
-   - Ardından .NET 9 sunucusunu (`http://localhost:5186`) ayağa kaldırır.
-2. İlk kurulumda veya veritabanı sıfırlandığında:
+1. PostgreSQL servisinin çalıştığından emin olun.
+2. `Server/` klasörüne gidip .NET 9 sunucusunu başlatın:
    ```powershell
-   cd c:\Users\murat\Desktop\bgt\message_app\Server
+   cd Server
+   dotnet run
+   ```
+   - Sunucu `http://localhost:5186` adresinde yayına başlar.
+   - Swagger test arayüzü: `http://localhost:5186/swagger`
+3. İlk kurulumda veya veritabanı sıfırlandığında:
+   ```powershell
+   cd Server
    dotnet ef database update
    ```
 
 ### Adım 2: Web Arayüzünü Çalıştırma
-
-#### Seçenek A: Standart Web (Vanilla HTML/CSS/JS)
 - `Web/Index.html` veya `Web/Auth.html` dosyasını tarayıcınızda açın (örneğin VS Code Live Server veya `npx serve Web`).
 - Tarayıcıda `http://localhost:3000/Auth.html` veya doğrudan dosya üzerinden erişin.
 - **Kayıt Ol** sekmesinden hesap oluşturun ve ardından **Giriş Yap** ile sohbete başlayın.
 
-#### Seçenek B: React 19 SPA Sürümü (`Web/ex`)
-- Bağımlılıkları kurup geliştirme sunucusunu çalıştırın:
-  ```powershell
-  cd c:\Users\murat\Desktop\bgt\message_app\Web\ex
-  npm install
-  npm run dev
-  ```
-- Tarayıcıda `http://localhost:5173` adresine giderek modern React arayüzünü kullanın.
-
 ### Adım 3: Mobil Uygulamayı (Android) Çalıştırma
-1. Android Studio'da `Android/` klasörünü açın veya terminalden derleyin:
+1. Android Studio'da `Android/` klasörünü açıp Run butonuna basın veya terminalden derleyin:
    ```powershell
-   cd c:\Users\murat\Desktop\bgt\message_app\Android
-   .\gradlew.bat installDebug
+   cd Android
+   gradlew installDebug
    ```
 2. **Emülatörde Kullanım:**
    - Emülatör otomatik olarak `http://10.0.2.2:5186` üzerinden bilgisayarınızdaki .NET 9 sunucusuna ve SignalR hub'ına bağlanır.

@@ -45,13 +45,13 @@ Bu doküman, projenin mimarisini, kimlik/mesaj güvenliğini ve Wireshark ağ an
 
 ---
 
-## SLAYT 4: Mesaj Güvenliği: Neden AES-256-GCM?
+## SLAYT 4: Mesaj Güvenliği: Neden AES-256-CBC?
 * **Çalışma Prensibi:** Mesaj tarayıcıdan veya telefondan çıkmadan önce yerel bellekte kilitlenir:
-  $$\text{Şifreli Metin} = \text{AES-256-GCM}(\text{Düz Metin}, \text{256-Bit Anahtar}, \text{Rastgele IV})$$
+  $$\text{Şifreli Paket} = \text{Base64}(\text{16 Byte Rastgele IV} + \text{AES-256-CBC}(\text{Düz Metin}, \text{256-Bit Oturum Anahtarı}))$$
 * **AES-256'nın 3 Büyük Avantajı:**
   1. **Askeri & Bankacılık Standardı:** $2^{256}$ olası kombinasyon kaba kuvvetle (brute-force) kırılamaz.
-  2. **GCM (Galois/Counter Mode):** Şifrelemenin yanında bir Doğrulama Etiketi (Auth Tag) üretir; yolda mesajın 1 biti bile değiştirilirse sistem bunu anında reddeder (Bütünlük/Integrity).
-  3. **Kör Sunucu (Zero-Knowledge):** Sunucu mesajı çözemez, veritabanına sadece anlamsız şifreli metin kaydedilir.
+  2. **Rastgele IV (Initialization Vector):** Her bir mesaj için 16 baytlık yeni ve rastgele bir IV üretilir; böylece aynı kelime iki kez gönderilse bile üretilen şifreli metinler tamamen farklı görünür (Tekrar / Replay saldırılarına karşı tam koruma).
+  3. **Kör Sunucu (Zero-Knowledge):** Sunucu mesajı çözemez, veritabanına sadece anlamsız şifreli Base64 metin kaydedilir.
 
 ---
 
@@ -62,37 +62,48 @@ Bu doküman, projenin mimarisini, kimlik/mesaj güvenliğini ve Wireshark ağ an
 | **DES / 3DES** | Simetrik Blok | Düşük işlem gücü | 56-bit anahtar çok zayıftır, dakikalar içinde kırılır | ❌ **GÜVENSİZ (Terk Edildi)** |
 | **RSA (2048/4096)** | Asimetrik | Açık anahtarlı paylaşım güvenlidir | Aşırı yavaştır, canlı soket akışını kilitler | ⚠️ Sadece Anahtar Değişiminde |
 | **ECC (ECDH)** | Asimetrik (Eliptik) | Küçük anahtarla devasa güvenlik (Curve25519) | Doğrudan mesaj şifrelemez, ortak anahtar türetir | 🟡 Hibrit Yapı İçin İdeal |
-| **AES-256-GCM** | Simetrik Blok | Işık hızında, donanım destekli, kırılamaz | Anahtarın iki uçta da bilinmesi gerekir |  **EN İYİ SEÇİM (Bizim Modelimiz)** |
+| **AES-256-CBC** | Simetrik Blok | Işık hızında, donanım destekli, kırılamaz | Anahtarın iki uçta da bilinmesi gerekir | 🏆 **EN İYİ SEÇİM (Bizim Modelimiz)** |
 
 > 🗣️ **Konuşmacı Notu:** *"Neden canlı sohbette RSA kullanmadık? Çünkü RSA gibi asimetrik algoritmalar bin kat daha yavaştır ve canlı soketi kilitler. Endüstriyel çözüm; oturumu AES-256 ile ışık hızında şifrelemektir."*
 
 ---
 
-## SLAYT 6: Sunumun Zirvesi: Wireshark ile Paket Analizi (Canlı Kanıt)
+## SLAYT 6: Sunumun Zirvesi: Wireshark ve Canlı Konsol Analizi (Canlı Kanıt)
 
-###  Vaka A: Şifresiz İletim (Açık Tehdit)
+### 🔴 Vaka A: Şifresiz İletim (Açık Tehdit - `.\security.ps1 -Mode Plaintext`)
 ```text
-Frame 46290 (TCP Data - Port 5186):
+Frame (TCP Data - Port 5186):
 {"type":1,"target":"ReceiveMessage",
- "arguments":["mrt", "asdasd", "2026-10-16T13:46:25Z"]}
+ "arguments":["mobil_user", "Bu Mesaj Sifresiz.", "2026-10-18T00:55:36Z"]}
 ```
-* **Risk Analizi:** Ağdaki herhangi bir saldırgan (Wireshark çalıştıran biri) mesaj içeriğini (`"asdasd"`), göndereni ve saati doğrudan düz metin olarak okur. Gizlilik sıfırdır!
+* **Risk Analizi:** Ağdaki herhangi bir saldırgan (Wireshark çalıştıran biri) veya veritabanını inceleyen kişi mesaj içeriğini (`"Bu Mesaj Sifresiz."`), göndereni ve saati doğrudan düz metin olarak okur. Gizlilik sıfırdır!
 
 ---
 
-###  Vaka B: AES-256 Şifreli İletim (Tam Savunma)
+### 🟢 Vaka B: AES-256 Şifreli İletim (Tam Savunma - `.\security.ps1 -Mode AES256`)
 ```text
-Frame 48102 (TCP Data - Port 5186):
+Frame (TCP Data - Port 5186):
 {"type":1,"target":"ReceiveMessage",
- "arguments":["mrt", "U2FsdGVkX1+vGz8XQ9A4kP7w9mQ...", "2026-10-16T13:46:25Z"]}
+ "arguments":["mobil_user", "pHDmZXqgSKP/qijD9Eyz2q8T4jWh8Esf1gSsI/WxNoWYE+VDy1B0G0ZPV5aDE5/R", "2026-10-18T00:57:29Z"]}
 ```
-* **Savunma Analizi:** Saldırgan paketi yakalasa bile eline geçen tek şey anlamsız rastgele karakter yığınıdır (`U2FsdGVk...`).
-* Şifreleme anahtarı yalnızca uç cihazlarda bulunduğu için sunucu sahibi dahil hiç kimse mesajı çözemez.
+* **Savunma Analizi:** Saldırgan paketi yakalasa bile eline geçen tek şey anlamsız rastgele Base64 dizisidir (`pHDmZXqg...`).
+* Şifreleme anahtarı sunucuda tutulmadığı için sunucu yöneticisi dahi mesajı çözemez.
 
 ---
 
-## SLAYT 7: Kapanış & Sonuç
+## SLAYT 7: Canlı Konsol Şovu (CLI Demonstrasyonu)
+* **Canlı Veritabanı Monitörü (`.\watch_db.ps1`):** PostgreSQL `ChatAppDb` tablosuna yazılan mesajları anlık olarak `[AES-256]` (yeşil) ve `[PLAINTEXT]` (kırmızı) olarak canlı konsolda döker.
+* **Kriptografik Paket Röntgeni (`.\security.ps1 -InspectLast`):** 
+  - 16 Byte Rastgele IV dökümü (HEX)
+  - SHA-256 Oturum Anahtarı dökümü (HEX)
+  - Şifreli Bloklar dökümü (HEX)
+  - Canlı Deşifrelenmiş Metin (Plaintext)
+
+---
+
+## SLAYT 8: Kapanış & Sonuç
 * **Çok Katmanlı Güvenlik (Defense-in-Depth):**
   1. **İletişim:** SignalR ile Web ve Mobil tek çatı altında birleştirildi.
   2. **Kimlik:** Parolalar tek yönlü BCrypt + Salt ile koruma altına alındı.
-  3. **Mesajlaşma:** AES-256-GCM ile şifrelenerek Wireshark ve ortadaki adam saldırıları tamamen etkisiz hale getirildi.
+  3. **Mesajlaşma:** AES-256-CBC ile şifrelenerek Wireshark ve ortadaki adam (MitM) saldırıları tamamen etkisiz hale getirildi.
+

@@ -9,6 +9,7 @@ let connection = null;      // SignalR motoru
 let selectedUser = null;    // Tıklanan kişi
 let usersList = [];         // Kişilerin listesi
 let myUserId = parseInt(sessionStorage.getItem("userId") || "0", 10);
+let isEncryptionEnabled = true; // Güvenlik kalkanı (AES-256 vs Düz Metin)
 
 if (!token) {
     window.location.replace("Auth.html");
@@ -24,12 +25,41 @@ document.addEventListener("DOMContentLoaded", async () => {
         await fetchMyProfile();
     }
 
+    await fetchSecurityStatus();
     await fetchUsers();
     setupSignalR();
     setupMessageSending();
     setupSearchFilter();
     setupLogout();
 });
+
+//-- Sistem Güvenlik Durumunu Çek --//
+async function fetchSecurityStatus() {
+    try {
+        const res = await fetch(`${API_BASE_URL}/system/security`);
+        if (res.ok) {
+            const data = await res.json();
+            isEncryptionEnabled = data.encryptionEnabled !== undefined ? data.encryptionEnabled : (data.isEncryptionEnabled !== undefined ? data.isEncryptionEnabled : true);
+            updateSecurityBadge(isEncryptionEnabled);
+        }
+    } catch (e) {
+        console.error("Güvenlik durumu alınamadı:", e);
+    }
+}
+
+function updateSecurityBadge(enabled) {
+    const badge = document.getElementById("securityBadge");
+    if (!badge) return;
+    if (enabled) {
+        badge.className = "security-badge";
+        badge.innerHTML = `<i class="fa-solid fa-shield-halved"></i> <span>AES-256 Aktif</span>`;
+        badge.title = "Uçtan Uca AES-256 Şifreleme Devrede (Güvenli)";
+    } else {
+        badge.className = "security-badge warning";
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Açık İletim (Düz Metin)</span>`;
+        badge.title = "Şifreleme Kapalı! Paketler Ağda Açık Metin Olarak İletiliyor";
+    }
+}
 
 //-- Kendi Profilini ve ID'sini Çek --//
 async function fetchMyProfile() {
@@ -303,6 +333,13 @@ function setupSignalR() {
             }
         }
     });
+
+    // Sunucudan şifreleme/açık metin güvenlik modu değişikliği geldiğinde
+    connection.on("SecurityModeChanged", (enabled) => {
+        console.log(`🛡️ Güvenlik Kalkanı Modu Değişti: ${enabled ? 'AES-256 Şifreli' : 'Açık İletim (Plaintext)'}`);
+        isEncryptionEnabled = enabled;
+        updateSecurityBadge(enabled);
+    });
 }
 
 //-- Mesaj Gönderme --//
@@ -317,9 +354,11 @@ function setupMessageSending() {
         try {
             inputElement.value = "";
             inputElement.focus();
-            // AES-256 ile şifrele ve sunucuya şifreli gönder
-            const encryptedMessage = encryptAES256(messageText, selectedUser.id);
-            await connection.invoke("SendPrivateMessage", selectedUser.id, encryptedMessage);
+            // Güvenlik modu aktifse AES-256 ile şifrele, kapalıysa düz açık metin gönder (sunum/analiz modu)
+            const payload = isEncryptionEnabled
+                ? encryptAES256(messageText, selectedUser.id)
+                : messageText;
+            await connection.invoke("SendPrivateMessage", selectedUser.id, payload);
         } catch (error) {
             console.error("Mesaj gönderilemedi: ", error);
             inputElement.value = messageText;

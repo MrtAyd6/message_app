@@ -33,6 +33,8 @@ class SohbetFragment : Fragment() {
     private var token: String = ""
     private var hedefKisi: String = ""
     private var hedefKisiId: Int = 0
+    private var isEncryptionEnabled: Boolean = SignalRManager.isEncryptionEnabled
+    private var isPartnerOnline: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -53,6 +55,9 @@ class SohbetFragment : Fragment() {
         }
 
         binding.isimText.text = hedefKisi
+        isEncryptionEnabled = SignalRManager.isEncryptionEnabled
+        guncelleDurumMetni()
+        guvenlikDurumunuSunucudanCek()
 
         // Kullanıcı bilgileri
         val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
@@ -83,18 +88,22 @@ class SohbetFragment : Fragment() {
         // Canlı SignalR dinleyicilerini ayarla
         canliSignalRBaglantisi()
 
-        // Mesaj gönderme fonksiyonu (AES-256 Korumalı)
+        // Mesaj gönderme fonksiyonu (AES-256 vs Düz Metin Modu)
         val mesajiGonderVeTemizle = {
             val mesajMetni = binding.mesajText.text.toString().trim()
             if (mesajMetni.isNotEmpty()) {
                 // Mesaj kutusunu anında temizle
                 binding.mesajText.setText("")
 
-                // AES-256 ile şifrele
-                val sifreliMesaj = AES256Util.encrypt(mesajMetni, benimId, hedefKisiId)
+                // Güvenlik modu aktifse AES-256 ile şifrele, kapalıysa düz açık metin gönder (sunum/analiz)
+                val payload = if (isEncryptionEnabled) {
+                    AES256Util.encrypt(mesajMetni, benimId, hedefKisiId)
+                } else {
+                    mesajMetni
+                }
 
-                SignalRManager.mesajGonder(hedefKisiId, sifreliMesaj, onBasarili = {
-                    Log.d("SohbetFragment", "AES-256 Şifreli mesaj sunucuya iletildi.")
+                SignalRManager.mesajGonder(hedefKisiId, payload, onBasarili = {
+                    Log.d("SohbetFragment", if (isEncryptionEnabled) "AES-256 Şifreli mesaj sunucuya iletildi." else "Düz açık metin sunucuya iletildi.")
                 }, onHata = { error ->
                     Toast.makeText(context, "Mesaj iletilemedi: ${error.message}", Toast.LENGTH_SHORT).show()
                     _binding?.mesajText?.setText(mesajMetni) // Hata durumunda mesajı kutuda tut
@@ -123,6 +132,41 @@ class SohbetFragment : Fragment() {
         }
     }
 
+    private fun guncelleDurumMetni() {
+        val durum = if (isPartnerOnline) "Çevrimiçi" else "Çevrimdışı"
+        val guvenlik = if (isEncryptionEnabled) "🔒 AES-256" else "⚠️ Açık İletim"
+        _binding?.cevrimiciText?.text = "$durum | $guvenlik"
+        _binding?.cevrimiciText?.setTextColor(
+            if (isEncryptionEnabled) android.graphics.Color.parseColor("#10B981")
+            else android.graphics.Color.parseColor("#EF4444")
+        )
+    }
+
+    private fun guvenlikDurumunuSunucudanCek() {
+        val retrofit = Retrofit.Builder()
+            .baseUrl(Constants.API_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        val apiService = retrofit.create(ApiService::class.java)
+
+        apiService.guvenlikDurumuGetir().enqueue(object : Callback<GuvenlikDurumuCevabi> {
+            override fun onResponse(call: Call<GuvenlikDurumuCevabi>, response: Response<GuvenlikDurumuCevabi>) {
+                if (response.isSuccessful && response.body() != null) {
+                    val enabled = response.body()!!.encryptionEnabled
+                    SignalRManager.isEncryptionEnabled = enabled
+                    activity?.runOnUiThread {
+                        isEncryptionEnabled = enabled
+                        guncelleDurumMetni()
+                    }
+                }
+            }
+
+            override fun onFailure(call: Call<GuvenlikDurumuCevabi>, t: Throwable) {
+                Log.e("SohbetFragment", "Güvenlik durumu sunucudan alınamadı: ${t.message}")
+            }
+        })
+    }
+
     private fun canliSignalRBaglantisi() {
         // SignalR üzerinden canlı gelen mesajları dinle (.NET Hub: ReceiveMessage(senderName, message, timestamp))
         SignalRManager.onMesajGeldi { gonderen, icerik, zamanStr ->
@@ -130,7 +174,7 @@ class SohbetFragment : Fragment() {
                 val currentBinding = _binding ?: return@runOnUiThread
                 // Sadece şu anki konuşulan kişi veya kendimiz ise ekrana bas
                 if (gonderen == hedefKisi || gonderen == benimAdim) {
-                    // AES-256 ile deşifre et
+                    // AES-256 ile deşifre et (veya düz metinse olduğu gibi al)
                     val cozulmusIcerik = AES256Util.decrypt(icerik, benimId, hedefKisiId)
                     val formatliZaman = zamaniFormatla(zamanStr)
                     mesajListesi.add(MesajPaketi(gonderen, hedefKisi, cozulmusIcerik, formatliZaman))
@@ -144,8 +188,19 @@ class SohbetFragment : Fragment() {
         SignalRManager.onKullaniciDurumuDegisti { userId, isOnline ->
             if (userId == hedefKisiId) {
                 activity?.runOnUiThread {
-                    _binding?.cevrimiciText?.text = if (isOnline) "Çevrimiçi" else "Çevrimdışı"
+                    isPartnerOnline = isOnline
+                    guncelleDurumMetni()
                 }
+            }
+        }
+
+        // Güvenlik modu değişikliğini dinle
+        SignalRManager.onGuvenlikModuDegisti { enabled ->
+            activity?.runOnUiThread {
+                isEncryptionEnabled = enabled
+                guncelleDurumMetni()
+                val toastMesaj = if (enabled) "🛡️ Güvenlik Kalkanı: AES-256 Aktif Edildi" else "⚠️ Güvenlik Kalkanı: Açık Metin Moduna Geçildi (Şifreleme Kapalı)"
+                Toast.makeText(context, toastMesaj, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -236,6 +291,7 @@ class SohbetFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         SignalRManager.dinleyiciyiKaldir("ReceiveMessage")
+        SignalRManager.dinleyiciyiKaldir("SecurityModeChanged")
         _binding = null
     }
 }

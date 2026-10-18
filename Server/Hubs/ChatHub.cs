@@ -32,6 +32,9 @@ namespace Server.Hubs
                 await Clients.Others.SendAsync("UserStatusChanged", userId, true);
             }
 
+            // Mevcut şifreleme modunu istemciye bildir
+            await Clients.Caller.SendAsync("SecurityModeChanged", Server.Controllers.SystemController.IsEncryptionEnabled);
+
             await base.OnConnectedAsync();
         }
 

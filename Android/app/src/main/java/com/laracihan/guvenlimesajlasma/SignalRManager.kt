@@ -12,6 +12,9 @@ object SignalRManager {
     private const val TAG = "SignalRManager"
     private var hubConnection: HubConnection? = null
 
+    // Uygulama geneli kalıcı güvenlik kalkanı durumu
+    var isEncryptionEnabled: Boolean = true
+
     // Bağlantıyı başlat
     fun baslat(token: String, onConnected: (() -> Unit)? = null, onError: ((Throwable) -> Unit)? = null) {
         if (hubConnection != null && hubConnection?.connectionState == HubConnectionState.CONNECTED) {
@@ -59,6 +62,17 @@ object SignalRManager {
                 listener(userId, isOnline)
             }
         }, Int::class.javaObjectType, Boolean::class.javaObjectType)
+    }
+
+    // Güvenlik kalkanı modu dinleyici (AES-256 vs Açık Metin)
+    fun onGuvenlikModuDegisti(listener: (isEncryptionEnabled: Boolean) -> Unit) {
+        hubConnection?.remove("SecurityModeChanged")
+        hubConnection?.on("SecurityModeChanged", { enabled: Boolean ->
+            isEncryptionEnabled = enabled
+            Handler(Looper.getMainLooper()).post {
+                listener(enabled)
+            }
+        }, Boolean::class.javaObjectType)
     }
 
     // Birebir mesaj gönder (ChatHub.SendPrivateMessage(receiverId, message))

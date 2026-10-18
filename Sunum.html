@@ -353,12 +353,12 @@
                     <div class="card-header">
                         <div class="card-icon" style="background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan);"><i
                                 class="fa-solid fa-key"></i></div>
-                        <div>AES-256-GCM</div>
+                        <div>AES-256-CBC</div>
                     </div>
                     <ul>
                         <li><i class="fa-solid fa-check"></i> İstemcide yerel şifreleme</li>
-                        <li><i class="fa-solid fa-check"></i> Kırılamaz simetrik blok şifre</li>
-                        <li><i class="fa-solid fa-check"></i> Mesaj bütünlük doğrulaması (Auth Tag)</li>
+                        <li><i class="fa-solid fa-check"></i> 16 Byte Rastgele IV ile kırılamaz blok şifre</li>
+                        <li><i class="fa-solid fa-check"></i> SHA-256 Türetilmiş 256-Bit Oturum Anahtarı</li>
                     </ul>
                 </div>
 
@@ -481,7 +481,7 @@
         <!-- SLIDE 4: MESAJ GÜVENLİĞİ: AES-256 -->
         <div class="slide">
             <div class="slide-tag"><i class="fa-solid fa-shield-virus"></i> KRİPTOGRAFİK MOTOR</div>
-            <h2 class="slide-title">Mesajlaşmada AES-256-GCM Standardı</h2>
+            <h2 class="slide-title">Mesajlaşmada AES-256-CBC Standardı</h2>
 
             <div class="grid-2">
                 <div class="card">
@@ -492,10 +492,9 @@
                     <ul>
                         <li><i class="fa-solid fa-check"></i> Mesaj istemciden (telefon veya tarayıcı) <strong>çıkmadan
                                 önce</strong> şifrelenir.</li>
-                        <li><i class="fa-solid fa-check"></i> <strong>256-bit Anahtar:</strong> Olası kombinasyon sayısı
-                            2<sup>256</sup>'dır (Kırılması evrenin ömründen uzundur).</li>
-                        <li><i class="fa-solid fa-check"></i> <strong>GCM Modu:</strong> Verinin yolda 1 bitinin bile
-                            değiştirilmediğini (Bütünlük/Integrity) garanti eder.</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>256-bit Anahtar:</strong> SHA-256 ile türetilen 256-bit simetrik anahtar. Kombinasyon sayısı
+                            2<sup>256</sup>'dır (Brute-force imkansızdır).</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>Rastgele 16 Byte IV:</strong> Her mesajda rastgele başlatma vektörü üretilerek tekrar saldırıları (replay attacks) engellenir.</li>
                     </ul>
                 </div>
 
@@ -507,7 +506,7 @@
                     <ul>
                         <li><i class="fa-solid fa-check"></i> Sunucu mesajı <strong>çözemez</strong> ve düz halini
                             görmez.</li>
-                        <li><i class="fa-solid fa-check"></i> Veritabanına sadece anlamsız şifreli metin kaydedilir.
+                        <li><i class="fa-solid fa-check"></i> Veritabanına sadece anlamsız şifreli Base64 metin kaydedilir.
                         </li>
                         <li><i class="fa-solid fa-check"></i> Sunucu veya veritabanı ele geçirilse dahi mesaj içerikleri
                             okunamaz.</li>
@@ -517,8 +516,8 @@
 
             <div class="code-box" style="margin-top: 20px;">
                 <span style="color:#64748b;">// Şifreleme Formülü:</span>
-                Şifreli Paket = AES_GCM_Encrypt( Düz_Mesaj, 256_Bit_Anahtar, Rastgele_IV ) ➔ <span
-                    style="color:#10b981;">"U2FsdGVkX1+vGz8XQ9...=="</span>
+                Şifreli Paket = Base64( 16_Byte_Rastgele_IV + AES_256_CBC( Düz_Mesaj, 256_Bit_Anahtar ) ) ➔ <span
+                    style="color:#10b981;">"pHDmZXqgSKP/qijD9Eyz...=="</span>
             </div>
         </div>
 
@@ -561,7 +560,7 @@
                             <td><span class="badge badge-warning">Hibrit Yapı İçin İdeal</span></td>
                         </tr>
                         <tr>
-                            <td><strong>AES-256-GCM</strong></td>
+                            <td><strong>AES-256-CBC</strong></td>
                             <td>Simetrik Blok</td>
                             <td>Işık hızında, donanım destekli, kırılamaz</td>
                             <td>Anahtarın iki uçta da bilinmesi gerekir</td>
@@ -661,7 +660,7 @@
                     <i class="fa-solid fa-shield-cat"
                         style="font-size: 2.5rem; color: var(--accent-green); margin-bottom: 12px;"></i>
                     <h3 style="color:#fff;">3. Mesaj Gizliliği</h3>
-                    <p style="color:var(--text-muted); font-size:0.9rem;">AES-256-GCM ile uçtan uca şifreleme sağlanarak
+                    <p style="color:var(--text-muted); font-size:0.9rem;">AES-256-CBC ile uçtan uca şifreleme sağlanarak
                         Wireshark tehditleri etkisiz kılındı.</p>
                 </div>
             </div>

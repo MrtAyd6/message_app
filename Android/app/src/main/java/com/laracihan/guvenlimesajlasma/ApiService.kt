@@ -39,4 +39,8 @@ interface ApiService {
         @Header("Authorization") authHeader: String,
         @Path("otherUserId") otherUserId: Int
     ): Call<List<GecmisMesajModel>>
+
+    // Güvenlik modu sorgulama (.NET: GET /api/system/security)
+    @GET("system/security")
+    fun guvenlikDurumuGetir(): Call<GuvenlikDurumuCevabi>
 }
