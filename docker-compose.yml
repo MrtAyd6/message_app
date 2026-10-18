@@ -1,0 +1,74 @@
+services:
+  # -------------------------------------------------------------
+  # 1. PostgreSQL 16 Veritabani
+  # -------------------------------------------------------------
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: novachat_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "7350"
+      POSTGRES_DB: ChatAppDb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ChatAppDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------
+  # 2. .NET 9 Web API & SignalR Sunucusu
+  # -------------------------------------------------------------
+  server_api:
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+    container_name: novachat_server
+    restart: unless-stopped
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Host=postgres_db;Port=5432;Database=ChatAppDb;Username=postgres;Password=7350"
+      Jwt__Key: "BuBenimCokGizliVeUzunSistemAnahtarim123456789!!!"
+      ENABLE_HTTPS: "false"
+    ports:
+      - "5186:5186"
+
+  # -------------------------------------------------------------
+  # 3. Web Arayuzu (Nginx)
+  # -------------------------------------------------------------
+  web_client:
+    image: nginx:alpine
+    container_name: novachat_web
+    restart: unless-stopped
+    depends_on:
+      - server_api
+    volumes:
+      - ./Web:/usr/share/nginx/html:ro
+    ports:
+      - "3000:80"
+
+  # -------------------------------------------------------------
+  # 4. pgAdmin 4 - Web Tabanli Veritabani Yonetim Paneli
+  # -------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: novachat_pgadmin
+    restart: unless-stopped
+    depends_on:
+      - postgres_db
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "admin@novachat.com"
+      PGADMIN_DEFAULT_PASSWORD: "admin123"
+    ports:
+      - "5050:80"
+
+volumes:
+  postgres_data:
+    driver: local

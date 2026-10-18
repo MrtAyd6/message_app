@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keeping Private Data: CIA Triad & Authorization - Sunum</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #070b14;
+            --bg-card: rgba(15, 23, 42, 0.88);
+            --border-color: rgba(99, 102, 241, 0.28);
+            --accent-cyan: #06b6d4;
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #070b14 75%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Ambient Glow Effect */
+        .ambient-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Top Progress Bar */
+        .progress-bar-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 100;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 8.33%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-indigo), var(--accent-purple));
+            transition: width 0.3s ease;
+        }
+
+        /* Presentation Container */
+        .presentation-container {
+            width: 92vw;
+            max-width: 1240px;
+            height: 84vh;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 45px rgba(99, 102, 241, 0.18);
+            backdrop-filter: blur(25px);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .slide {
+            display: none;
+            flex-direction: column;
+            padding: 40px 52px;
+            height: 100%;
+            overflow-y: auto;
+            animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Typography & Headers */
+        .slide-tag {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .slide-title {
+            font-size: 2.1rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 40%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            line-height: 1.25;
+        }
+
+        /* Grids */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            flex: 1;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            flex: 1;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        /* Glass Cards */
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 16px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-indigo);
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.18);
+            color: var(--accent-indigo);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .card ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+
+        .card ul li {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            line-height: 1.5;
+        }
+
+        .card ul li i {
+            color: var(--accent-cyan);
+            margin-top: 4px;
+            font-size: 0.85rem;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-cyan { background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.3); }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-amber); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-purple { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); border: 1px solid rgba(168, 85, 247, 0.3); }
+
+        /* Tables */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(99, 102, 241, 0.16);
+            color: var(--accent-cyan);
+            padding: 12px 16px;
+            font-weight: 700;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+            color: #fff;
+        }
+
+        /* Interactive BOLA Simulator */
+        .simulator-box {
+            background: #030712;
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            border-radius: 14px;
+            padding: 16px;
+            font-family: 'Consolas', 'Fira Code', monospace;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sim-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .sim-input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .sim-input {
+            background: transparent;
+            border: 1px solid var(--accent-cyan);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: inherit;
+            width: 70px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        .sim-btn {
+            background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple));
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+
+        .sim-btn:hover {
+            opacity: 0.9;
+        }
+
+        .sim-response {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px;
+            border-radius: 8px;
+            min-height: 85px;
+            border-left: 3px solid var(--accent-green);
+            white-space: pre-wrap;
+            font-size: 0.82rem;
+            line-height: 1.4;
+        }
+
+        /* Interactive CIA Triangle */
+        .cia-triangle-interactive {
+            display: flex;
+            gap: 16px;
+            align-items: stretch;
+            flex: 1;
+        }
+
+        .cia-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 240px;
+            flex-shrink: 0;
+        }
+
+        .cia-tab-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 16px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.25s;
+            text-align: left;
+        }
+
+        .cia-tab-btn.active {
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.12);
+            color: var(--accent-cyan);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+        }
+
+        .cia-tab-content {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Controls Bottom Bar */
+        .controls {
+            padding: 14px 28px;
+            background: rgba(10, 15, 28, 0.95);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            z-index: 20;
+        }
+
+        .btn-nav {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-nav:hover {
+            background: var(--accent-indigo);
+            border-color: var(--accent-indigo);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .dots {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            width: 24px;
+            border-radius: 6px;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .slide-counter {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* Speaker Notes Drawer */
+        .speaker-notes-drawer {
+            position: absolute;
+            bottom: 60px;
+            left: 0;
+            right: 0;
+            background: rgba(3, 7, 18, 0.97);
+            border-top: 2px solid var(--accent-indigo);
+            padding: 20px 32px;
+            transform: translateY(110%);
+            transition: transform 0.3s ease;
+            z-index: 30;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .speaker-notes-drawer.open {
+            transform: translateY(0);
+        }
+
+        .speaker-notes-title {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .speaker-notes-content {
+            font-size: 0.93rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+            font-style: italic;
+        }
+
+        /* Highlight Pill */
+        .highlight-box {
+            background: rgba(99, 102, 241, 0.08);
+            border-left: 4px solid var(--accent-indigo);
+            padding: 12px 18px;
+            border-radius: 0 10px 10px 0;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        /* Stat Counter Card */
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-num {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="ambient-glow"></div>
+
+    <!-- Top Progress Bar -->
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Main Presentation Container -->
+    <div class="presentation-container">
+
+        <!-- ==========================================
+             SLIDE 1: Kapak & Vizyon
+        =========================================== -->
+        <div class="slide active" id="slide-1">
+            <div class="slide-tag"><i class="fa-solid fa-shield-halved"></i> Bilgi Güvenliği & Siber Savunma</div>
+            <h1 class="slide-title">Keeping Private Data: Dijital Mahremiyet, CIA Triad ve Yetkilendirme (Authorization)</h1>
+
+            <div class="highlight-box" style="margin-bottom: 24px;">
+                <strong>Kilit Prensip:</strong> "Veri 21. yüzyılın petrolüdür; ancak korunamadığında kurumları ve bireyleri yok eden radyoaktif bir atığa dönüşür."
+            </div>
+
+            <div class="grid-3" style="margin-bottom: 20px;">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <span>Neden Hayatidir?</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> Kimlik hırsızlığı & şantaj riskleri</li>
+                        <li><i class="fa-solid fa-check"></i> Ortalama 4.45M$ veri ihlal maliyeti</li>
+                        <li><i class="fa-solid fa-check"></i> KVKK ve GDPR yasal yaptırımları</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-cyan); background:rgba(6,182,212,0.18);"><i class="fa-solid fa-shapes"></i></div>
+                        <span>CIA Triad</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> <strong>Confidentiality:</strong> Yetkisiz gözlerden koruma</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>Integrity:</strong> Değişmezlik ve orijinal kalma</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>Availability:</strong> İhtiyaç anında kesintisiz erişim</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-purple); background:rgba(168,85,247,0.18);"><i class="fa-solid fa-user-lock"></i></div>
+                        <span>Authorization</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> AuthN (Kimsin?) vs. AuthZ (Neye İznin Var?)</li>
+                        <li><i class="fa-solid fa-check"></i> RBAC, ABAC ve BOLA/IDOR açıkları</li>
+                        <li><i class="fa-solid fa-check"></i> Least Privilege & Zero Trust mimarisi</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; color:var(--text-muted); font-size:0.85rem;">
+                <span><i class="fa-regular fa-keyboard"></i> <strong>[İleri:</strong> Boşluk / Sağ Ok <strong>Geri:</strong> Sol Ok <strong>Notlar:</strong> 'N' <strong>Tam Ekran:</strong> 'F']</span>
+                <span class="badge badge-cyan">Siber Güvenlik Mimarisi Sunumu</span>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 2: Özel Veri (Private Data) Nedir?
+        =========================================== -->
+        <div class="slide" id="slide-2">
+            <div class="slide-tag"><i class="fa-solid fa-database"></i> Veri Sınıflandırması & Durumları</div>
+            <h2 class="slide-title">Özel Veri (Private Data) Nedir ve Neleri Kapsar?</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-id-card"></i></div>
+                        <span>Hassas Veri Kategorileri</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-fingerprint"></i> <strong>PII (Personally Identifiable):</strong> T.C. Kimlik / SSN, ad-soyad, biyometrik veriler, yüz tarama haritaları.</li>
+                        <li><i class="fa-solid fa-credit-card"></i> <strong>Finansal & Ticari Veriler:</strong> Kredi kartı PAN/CVV, banka hesap dökümleri, ticari sırlar.</li>
+                        <li><i class="fa-solid fa-heart-pulse"></i> <strong>Tıbbi & Sağlık (PHI / HIPAA):</strong> Tanı geçmişi, reçeteler, genetik veriler.</li>
+                        <li><i class="fa-solid fa-comment-dots"></i> <strong>İletişim & Davranış:</strong> Özel sohbetler, GPS konum geçmişi, internet tarama profilleri.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-purple);"><i class="fa-solid fa-arrows-spin"></i></div>
+                        <span>Verinin Üç Hali (Lifecycle States)</span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <div style="background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px; border-left:3px solid var(--accent-cyan);">
+                            <div style="font-weight:700; color:#fff; font-size:0.95rem;">1. Data in Transit (Ağda Hareket Halinde)</div>
+                            <div style="font-size:0.85rem; color:var(--text-muted);">İstemci ile sunucu arasında akan paketler (TLS, WSS/SignalR). Wireshark dinlemelerine karşı kilitlenmelidir.</div>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px; border-left:3px solid var(--accent-indigo);">
+                            <div style="font-weight:700; color:#fff; font-size:0.95rem;">2. Data at Rest (Durağan / Depolanan)</div>
+                            <div style="font-size:0.85rem; color:var(--text-muted);">Veritabanında, disklerde veya yedeklerde uyuyan veri. AES-256 disk şifrelemesi ve hash koruması gerektirir.</div>
+                        </div>
+                        <div style="background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px; border-left:3px solid var(--accent-green);">
+                            <div style="font-weight:700; color:#fff; font-size:0.95rem;">3. Data in Use (İşlem Anında / RAM)</div>
+                            <div style="font-size:0.85rem; color:var(--text-muted);">CPU önbelleğinde ve RAM belleğinde aktif işlenen veri. Bellek dökümü (Memory Dump) saldırılarına karşı korunmalıdır.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box" style="margin-top: 16px;">
+                <strong>Kritik Kural:</strong> Koruma stratejisi bu 3 durumun tamamını kapsamalıdır. Diskte şifreli olan veri ağdan geçerken düz metin iletilirse sistem tamamen savunmasızdır.
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 3: Neden Hayatidir? Maliyetler & İhlaller
+        =========================================== -->
+        <div class="slide" id="slide-3">
+            <div class="slide-tag"><i class="fa-solid fa-chart-line"></i> Risk & Etki Analizi</div>
+            <h2 class="slide-title">Neden Hayatidir? Özel Veri İhlallerinin Ağır Maliyeti</h2>
+
+            <div class="grid-4" style="margin-bottom: 20px;">
+                <div class="stat-card">
+                    <div class="stat-num">$4.45M</div>
+                    <div class="stat-label">Ortalama İhlal Maliyeti (IBM 2024)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">%4</div>
+                    <div class="stat-label">GDPR Küresel Ciro Cezası</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">3 Milyar</div>
+                    <div class="stat-label">Yahoo Tarihi Sızıntı Sayısı</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">%63</div>
+                    <div class="stat-label">İhlal Sonrası Terk Eden Müşteri</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-red); background:rgba(239,68,68,0.18);"><i class="fa-solid fa-user-xmark"></i></div>
+                        <span>Bireysel Boyut: Hayat Karartan Sonuçlar</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red);"></i> <strong>Kimlik Hırsızlığı:</strong> Adınıza şirket kurulması, kredi çekilmesi, icra takipleri.</li>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red);"></i> <strong>Şantaj ve İtibar Suikastı:</strong> Özel sohbetlerin ve fotoğrafların internete sızması.</li>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red);"></i> <strong>Kalıcılık:</strong> Şifrenizi değiştirebilirsiniz; ancak T.C. kimlik veya genetik bilginizi "resetleyemezsiniz"!</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-amber); background:rgba(245,158,11,0.18);"><i class="fa-solid fa-landmark"></i></div>
+                        <span>Tarihin En Büyük İhlal Dersleri</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-skull-crossbones" style="color:var(--accent-amber);"></i> <strong>Equifax (2017):</strong> 147 milyon kişinin finansal geçmişi çalındı. 700 Milyon $ ceza ve tazminat ödendi.</li>
+                        <li><i class="fa-solid fa-skull-crossbones" style="color:var(--accent-amber);"></i> <strong>Cambridge Analytica:</strong> 87 milyon profil yetkisiz çekilerek seçim sonuçları manipüle edildi.</li>
+                        <li><i class="fa-solid fa-skull-crossbones" style="color:var(--accent-amber);"></i> <strong>Borsa Değer Kaybı:</strong> Halka açık şirketler ihlal sonrası anlık ortalama %10 değer kaybeder.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 4: Güvenliğin Kutsal Üçgeni: CIA Triad
+        =========================================== -->
+        <div class="slide" id="slide-4">
+            <div class="slide-tag"><i class="fa-solid fa-shield"></i> Siber Güvenliğin Temel Taşı</div>
+            <h2 class="slide-title">Güvenliğin Kutsal Üçgeni: CIA Triad</h2>
+
+            <div class="cia-triangle-interactive">
+                <div class="cia-btn-group">
+                    <button class="cia-tab-btn active" onclick="switchCiaTab('c', this)">
+                        <i class="fa-solid fa-lock" style="color:var(--accent-cyan); font-size:1.3rem;"></i>
+                        <div>
+                            <div>Confidentiality</div>
+                            <small style="color:var(--text-muted); font-weight:normal;">Gizlilik Sütunu</small>
+                        </div>
+                    </button>
+                    <button class="cia-tab-btn" onclick="switchCiaTab('i', this)">
+                        <i class="fa-solid fa-fingerprint" style="color:var(--accent-indigo); font-size:1.3rem;"></i>
+                        <div>
+                            <div>Integrity</div>
+                            <small style="color:var(--text-muted); font-weight:normal;">Bütünlük Sütunu</small>
+                        </div>
+                    </button>
+                    <button class="cia-tab-btn" onclick="switchCiaTab('a', this)">
+                        <i class="fa-solid fa-server" style="color:var(--accent-green); font-size:1.3rem;"></i>
+                        <div>
+                            <div>Availability</div>
+                            <small style="color:var(--text-muted); font-weight:normal;">Erişilebilirlik Sütunu</small>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="cia-tab-content" id="ciaContent">
+                    <!-- Dinamik içerik buraya gelir -->
+                </div>
+            </div>
+
+            <div class="highlight-box" style="margin-top: 14px;">
+                <strong>Sacayağı Kuralı:</strong> CIA üçlüsünden herhangi bir ayak çökerse sistem güvenli kabul edilemez. Gizli olan ama değiştirilebilen veya erişilemeyen veri tamamen değersizdir.
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 5: CIA - Confidentiality (Gizlilik)
+        =========================================== -->
+        <div class="slide" id="slide-5">
+            <div class="slide-tag"><i class="fa-solid fa-lock"></i> CIA - 1. Sütun</div>
+            <h2 class="slide-title">Confidentiality (Gizlilik): "Yetkisiz Gözlere Tam Engel"</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-cyan);"><i class="fa-solid fa-key"></i></div>
+                        <span>Gizliliği Sağlayan Savunmalar</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-shield-check"></i> <strong>Kriptografi (AES-256):</strong> Veri diske yazılmadan veya kabloya çıkmadan önce şifrelenir; anahtarsız çözülmesi imkansızdır.</li>
+                        <li><i class="fa-solid fa-shield-check"></i> <strong>Zero-Knowledge Mimarisi:</strong> Sunucu dahi mesajın anahtarına sahip değildir; sunucu ele geçirilse bile veri okunamaz.</li>
+                        <li><i class="fa-solid fa-shield-check"></i> <strong>Veri Maskeleme & Tokenizasyon:</strong> Kredi kartının sadece <code>**** **** **** 1234</code> olarak saklanması.</li>
+                        <li><i class="fa-solid fa-shield-check"></i> <strong>TLS 1.3 / HTTPS:</strong> Ağ üzerinden akan tünelin dinlenmesini (Eavesdropping) engeller.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-red); background:rgba(239,68,68,0.18);"><i class="fa-solid fa-bug"></i></div>
+                        <span>Gizliliğe Saldıran Tehditler</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-red);"></i> <strong>Ağ Dinleme (Sniffing):</strong> Şifresiz paketlerin Wireshark benzeri araçlarla açıkça okunması.</li>
+                        <li><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-red);"></i> <strong>Man-in-the-Middle (MitM):</strong> Araya sahte aracı girerek trafiğin kopyalanması.</li>
+                        <li><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-red);"></i> <strong>Sosyal Mühendislik & Phishing:</strong> Kullanıcının kandırılarak şifresinin alınması.</li>
+                        <li><i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-red);"></i> <strong>Veritabanı Sızıntıları (Data Leaks):</strong> Yedeklerin veya SQL portlarının internete açık bırakılması.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px 20px; margin-top:16px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.9rem; color:var(--text-muted);"><i class="fa-solid fa-circle-info" style="color:var(--accent-cyan);"></i> Bizim mesajlaşma projemizdeki karşılığı:</span>
+                <span class="badge badge-success">İstemci Taraflı AES-256 + BCrypt Parola Hashing</span>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 6: CIA - Integrity (Bütünlük)
+        =========================================== -->
+        <div class="slide" id="slide-6">
+            <div class="slide-tag"><i class="fa-solid fa-fingerprint"></i> CIA - 2. Sütun</div>
+            <h2 class="slide-title">Integrity (Bütünlük): "Verinin Orijinalliği ve Dokunulmazlığı"</h2>
+
+            <div class="highlight-box" style="margin-bottom: 20px;">
+                <strong>Büyük Yanılgı:</strong> "Veriyi şifreledim, o zaman güvendeyim!" — <strong>HAYIR!</strong> Şifreli bir banka transferinde araya giren saldırgan paketi okuyamasa bile aradaki baytları bozarak 500 TL'lik tutarı 50.000 TL'ye çevirebilir veya alıcıyı değiştirebilir. Gizlilik tek başına Bütünlüğü sağlamaz!
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-indigo);"><i class="fa-solid fa-hashtag"></i></div>
+                        <span>Bütünlüğü Sağlayan Kalkanlar</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check-double"></i> <strong>Kriptografik Hashing (SHA-256 / SHA-3):</strong> Matematiksel tek yönlü özet. Veride 1 bitlik değişiklik bile özeti tamamen tanınmaz hale getirir (Avalanche Effect).</li>
+                        <li><i class="fa-solid fa-check-double"></i> <strong>HMAC (Message Authentication Code):</strong> Mesajın gizli bir anahtar eşliğinde bütünlüğünün onaylanması.</li>
+                        <li><i class="fa-solid fa-check-double"></i> <strong>Dijital İmzalar (Asymmetric Signature):</strong> Göndericinin inkâr edemeyeceği matematiksel mühür.</li>
+                        <li><i class="fa-solid fa-check-double"></i> <strong>Değişmez Denetim Günlükleri (Audit Trail):</strong> "Kim, ne zaman, hangi veriyi değiştirdi?" kayıtlarının kilitlenmesi.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-amber);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <span>Bütünlüğü Yıkan Tehditler</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-amber);"></i> <strong>Bit-Flipping Saldırıları:</strong> Şifreli metin üzerindeki bitlerin rastgele değiştirilerek sistem mantığının çökertilmesi.</li>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-amber);"></i> <strong>Tekrar Saldırıları (Replay Attacks):</strong> Geçmişte yakalanmış geçerli bir paketin sunucuya defalarca yeniden fırlatılması.</li>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-amber);"></i> <strong>Yetkisiz SQL Enjeksiyonu (SQLi):</strong> <code>UPDATE</code> komutuyla bakiye veya yetki tablolarının tahrif edilmesi.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 7: CIA - Availability (Erişilebilirlik)
+        =========================================== -->
+        <div class="slide" id="slide-7">
+            <div class="slide-tag"><i class="fa-solid fa-server"></i> CIA - 3. Sütun</div>
+            <h2 class="slide-title">Availability (Erişilebilirlik): "İhtiyaç Anında Kesintisiz Hizmet"</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-green);"><i class="fa-solid fa-plug-circle-xmark"></i></div>
+                        <span>"Fişi Çekilmiş Bilgisayar" Paradoksu</span>
+                    </div>
+                    <p style="color:var(--text-muted); font-size:0.92rem; line-height:1.6;">
+                        Bir sunucuyu yerin 10 kat altına gömer, internet kablosunu keser ve elektriğini kapatırsanız; <strong>Gizlilik (C) ve Bütünlük (I) %100 olur</strong>. Ancak kimse ona erişemeyeceği için sistem tamamen <strong>kullanışsız ve anlamsızdır</strong>.
+                    </p>
+                    <div class="highlight-box">
+                        <strong>Örnek:</strong> Hastanede ameliyat anında doktor hastanın alerji ve kan grubu verisine sistem çöktüğü için erişemiyorsa, o verinin mükemmel şifreli olmasının hiçbir anlamı yoktur!
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-cyan);"><i class="fa-solid fa-network-wired"></i></div>
+                        <span>Erişilebilirlik Savunma Mimarisi</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-shield-virus"></i> <strong>DDoS Savunması:</strong> Dağıtık botnet saldırılarına karşı Cloudflare Anycast, CDN ve akıllı Rate Limiting.</li>
+                        <li><i class="fa-solid fa-arrows-split-up-and-left"></i> <strong>Yük Dengeleme (Load Balancing):</strong> Tek bir sunucuya aşırı yük binmesini engelleme.</li>
+                        <li><i class="fa-solid fa-clone"></i> <strong>Yedeklilik (High Availability & Redundancy):</strong> Tek arıza noktasını (SPOF) ortadan kaldıran çoklu veri merkezi kopyaları.</li>
+                        <li><i class="fa-solid fa-clock-rotate-left"></i> <strong>Disaster Recovery & RTO/RPO:</strong> Veri merkezinde yangın çıksa dahi dakikalar içinde ayağa kalkabilen replikasyon.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 8: AuthN vs. AuthZ
+        =========================================== -->
+        <div class="slide" id="slide-8">
+            <div class="slide-tag"><i class="fa-solid fa-arrows-split-up-and-left"></i> Temel Güvenlik Ayrımı</div>
+            <h2 class="slide-title">Kimlik Doğrulama (AuthN) vs. Yetkilendirme (AuthZ)</h2>
+
+            <div class="table-container" style="margin-bottom: 20px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kriter</th>
+                            <th>Authentication (AuthN - Kimlik Doğrulama)</th>
+                            <th>Authorization (AuthZ - Yetkilendirme)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Temel Soru</strong></td>
+                            <td><span class="badge badge-cyan">"Sen Kimsin?"</span></td>
+                            <td><span class="badge badge-purple">"Neye İznin Var?"</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Amacı</strong></td>
+                            <td>Kullanıcının iddia ettiği kişi olduğunu ispatlaması.</td>
+                            <td>Kullanıcının hangi dosyayı/kaynağı okuyup yazabileceğini sınırlamak.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Kullanılan Araçlar</strong></td>
+                            <td>Parola, SMS/2FA, Biyometri (FaceID), JWT Kimlik İmzası.</td>
+                            <td>Roller (RBAC), Öznitelikler (ABAC), İzin Matrisleri, ACL.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Havalimanı Analojisi</strong></td>
+                            <td>Pasaport kontrolünden geçip kimliğinizi kanıtlamak.</td>
+                            <td>Uçağa binince First Class salonuna girip giremeyeceğiniz.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Çöküş Senaryosu</strong></td>
+                            <td>Parolanın ele geçirilmesi (Kaba kuvvet, Phishing).</td>
+                            <td>Sıradan bir kullanıcının başkalarının özel mesajlarını okuyabilmesi!</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="highlight-box">
+                <strong>En Kritik Gerçek:</strong> Sisteme başarıyla giriş yapmış (Authenticate olmuş) bir kullanıcı, her veriye erişme hakkına sahip değildir. Veri sızıntılarının büyük bölümü giriş kapısından değil, içerideki yetkisiz erişim denetiminden patlar!
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 9: Yetkilendirme Modelleri & BOLA/IDOR
+        =========================================== -->
+        <div class="slide" id="slide-9">
+            <div class="slide-tag"><i class="fa-solid fa-code"></i> Erişim Denetimi & Zafiyetler</div>
+            <h2 class="slide-title">Yetkilendirme Modelleri ve Canlı BOLA/IDOR Tehdidi</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-purple);"><i class="fa-solid fa-sitemap"></i></div>
+                        <span>Erişim Denetim Modelleri</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-tag"></i> <strong>RBAC (Role-Based):</strong> Kullanıcıya sabit roller atanır (<code>Admin</code>, <code>Doctor</code>, <code>Patient</code>).</li>
+                        <li><i class="fa-solid fa-sliders"></i> <strong>ABAC (Attribute-Based):</strong> Dinamik koşullar: <code>Rol == Doctor && Hasta == BenimHastam && Saat == Mesai</code>.</li>
+                        <li><i class="fa-solid fa-link"></i> <strong>ReBAC (Relationship-Based):</strong> "Yalnızca aynı mesajlaşma odasında bulunan kullanıcılar mesajı deşifre edebilir."</li>
+                    </ul>
+
+                    <div style="margin-top:auto; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); padding:10px 14px; border-radius:10px;">
+                        <strong style="color:var(--accent-red);">OWASP API #1 Numaralı Tehdit:</strong> BOLA (Broken Object Level Authorization / IDOR).
+                    </div>
+                </div>
+
+                <!-- Live Simulator -->
+                <div class="simulator-box">
+                    <div class="sim-header">
+                        <span><i class="fa-solid fa-terminal" style="color:var(--accent-cyan);"></i> BOLA / IDOR Canlı Simülatörü</span>
+                        <span class="badge badge-danger">Yetkisiz Erişim Testi</span>
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">
+                        Giriş yapmış kullanıcı: <strong>Ahmet (ID: 101)</strong> | Token: <code>Bearer eyJhbGci...</code>
+                    </div>
+                    <div class="sim-input-row">
+                        <span>GET /api/messages/user/</span>
+                        <input type="number" id="simUserId" class="sim-input" value="101" min="100" max="103">
+                        <button class="sim-btn" onclick="runBolaSimulation()"><i class="fa-solid fa-play"></i> Gönder</button>
+                    </div>
+                    <div class="sim-response" id="simOutput">
+HTTP/1.1 200 OK
+{
+  "userId": 101,
+  "owner": "Ahmet",
+  "privateData": "Banka Kredisi Onaylandı - Hesap: TR42..."
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 10: Altın Kurallar: Least Privilege & Zero Trust
+        =========================================== -->
+        <div class="slide" id="slide-10">
+            <div class="slide-tag"><i class="fa-solid fa-gem"></i> Mimari Standartlar</div>
+            <h2 class="slide-title">Altın Kurallar: Least Privilege & Zero Trust</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-amber);"><i class="fa-solid fa-key"></i></div>
+                        <span>Principle of Least Privilege (PoLP)</span>
+                    </div>
+                    <p style="color:var(--text-muted); font-size:0.92rem; line-height:1.5;">
+                        Bir kullanıcıya, mikroservise veya veritabanı kullanıcısına; yalnızca görevini tamamlaması için gereken <strong>asgari izin</strong> verilmelidir.
+                    </p>
+                    <ul>
+                        <li><i class="fa-solid fa-ban" style="color:var(--accent-red);"></i> <strong>Kötü Tasarım:</strong> Web uygulamasının veritabanına <code>root</code> veya <code>sa</code> yetkisiyle bağlanması.</li>
+                        <li><i class="fa-solid fa-check" style="color:var(--accent-green);"></i> <strong>Doğru Tasarım:</strong> Mesaj servisi sadece <code>Messages</code> tablosuna yazabilsin; kullanıcı tablosunu silemesin (<code>DROP/DELETE</code> yasak).</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-cyan);"><i class="fa-solid fa-user-shield"></i></div>
+                        <span>Zero Trust Mimarisi (Sıfır Güven)</span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="background:rgba(239,68,68,0.1); border-left:3px solid var(--accent-red); padding:10px 14px; border-radius:8px;">
+                            <strong style="color:var(--accent-red);">Eski Anlayış (Kale ve Hendek):</strong> "Dışarısı tehlikeli, kale içi güvenli." Bir çalışan zararlı linke tıkladığında tüm iç ağ hacker'ın eline geçerdi.
+                        </div>
+                        <div style="background:rgba(16,185,129,0.1); border-left:3px solid var(--accent-green); padding:10px 14px; border-radius:8px;">
+                            <strong style="color:var(--accent-green);">Modern Anlayış: "Never Trust, Always Verify"</strong> İçerideki yöneticiden bile gelse her veri isteği yeniden kimlik kontrolünden ve yetkilendirmeden geçer. Mikro-segmentasyon ile yatay sıçrama (Lateral Movement) engellenir.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box" style="margin-top: 16px;">
+                <strong>Savunma Derinliği (Defense in Depth):</strong> Tek bir güvenlik duvarına asla güvenilmez. Ağ, uygulama, veritabanı ve veri katmanlarının her birinde ayrı bir yetkilendirme kalkanı bulunmalıdır.
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 11: Hukuki & Etik Boyut: KVKK & GDPR
+        =========================================== -->
+        <div class="slide" id="slide-11">
+            <div class="slide-tag"><i class="fa-solid fa-scale-balanced"></i> Regülasyon & Uyumluluk</div>
+            <h2 class="slide-title">Hukuki ve Etik Çerçeve: KVKK, GDPR ve Privacy by Design</h2>
+
+            <div class="grid-3">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-file-contract"></i></div>
+                        <span>KVKK & GDPR Standartları</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> <strong>Açık Rıza İlkesi:</strong> Kullanıcıdan gizli veri toplanamaz.</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>Unutulma Hakkı:</strong> Talep halinde tüm veriler silinmeli veya anonimleştirilmelidir.</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>Zorunlu Bildirim:</strong> İhlal durumunda 72 saat içinde kuruma ve kullanıcılara bildirim mecburiyeti.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-purple);"><i class="fa-solid fa-filter"></i></div>
+                        <span>Veri Minimizasyonu</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-asterisk"></i> <strong>Altın Kural:</strong> "İhtiyacın olmayan veriyi toplama ve saklama!"</li>
+                        <li><i class="fa-solid fa-mobile-screen"></i> Örnek: Bir fener uygulaması kullanıcının rehberini veya konumunu isteyemez.</li>
+                        <li><i class="fa-solid fa-shield"></i> En güvenli veri; hiç toplanmamış ve saklanmamış olan veridir.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="color:var(--accent-green);"><i class="fa-solid fa-drafting-compass"></i></div>
+                        <span>Privacy by Design</span>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-cubes"></i> Güvenlik sonradan yapıştırılan bir yama değildir!</li>
+                        <li><i class="fa-solid fa-cubes"></i> Mimari çizilirken daha ilk günden şifreleme ve yetkilendirme kodun genetiğine işlenmelidir.</li>
+                        <li><i class="fa-solid fa-cubes"></i> Varsayılan olarak en yüksek gizlilik (Privacy by Default).</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="highlight-box" style="margin-top: 18px;">
+                <strong>Etik Sorumluluk:</strong> Biz yazılımcılar ve mühendisler olarak sadece kod yazmıyoruz; kullanıcıların dijital mahremiyetini ve hayatını emanet alıyoruz.
+            </div>
+        </div>
+
+        <!-- ==========================================
+             SLIDE 12: Sonuç & Çıkarımlar
+        =========================================== -->
+        <div class="slide" id="slide-12">
+            <div class="slide-tag"><i class="fa-solid fa-flag-checkered"></i> Kapanış & Özet</div>
+            <h2 class="slide-title">Sonuç: Özel Verileri Korumak Bir Tercih Değil, Zorunluluktur</h2>
+
+            <div class="grid-4" style="margin-bottom: 24px;">
+                <div class="card" style="text-align:center; align-items:center;">
+                    <i class="fa-solid fa-lock" style="font-size:2.2rem; color:var(--accent-cyan); margin-bottom:8px;"></i>
+                    <h3 style="color:#fff; font-size:1.05rem;">1. Şifreleme Yetmez</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Yetkilendirme (AuthZ) yoksa en güçlü şifre bile veriyi koruyamaz.</p>
+                </div>
+
+                <div class="card" style="text-align:center; align-items:center;">
+                    <i class="fa-solid fa-shapes" style="font-size:2.2rem; color:var(--accent-indigo); margin-bottom:8px;"></i>
+                    <h3 style="color:#fff; font-size:1.05rem;">2. CIA Triad Bir Bütündür</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Gizlilik, Bütünlük ve Erişilebilirlik arasında tavizsiz denge şarttır.</p>
+                </div>
+
+                <div class="card" style="text-align:center; align-items:center;">
+                    <i class="fa-solid fa-user-shield" style="font-size:2.2rem; color:var(--accent-purple); margin-bottom:8px;"></i>
+                    <h3 style="color:#fff; font-size:1.05rem;">3. Zero Trust & PoLP</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Asla güvenme, daima doğrula ve asgari yetkiyle sınırlandır.</p>
+                </div>
+
+                <div class="card" style="text-align:center; align-items:center;">
+                    <i class="fa-solid fa-rotate" style="font-size:2.2rem; color:var(--accent-green); margin-bottom:8px;"></i>
+                    <h3 style="color:#fff; font-size:1.05rem;">4. Sürekli Bir Süreç</h3>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">Statik güvenlik yoktur; sistemler düzenli test edilmeli ve denetlenmelidir.</p>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: auto; padding: 12px; background:rgba(255,255,255,0.02); border-radius:14px; border:1px solid rgba(255,255,255,0.06);">
+                <h3 style="color: #fff; font-size: 1.5rem; margin-bottom:4px;">Dinlediğiniz İçin Teşekkür Ederiz</h3>
+                <p style="color: var(--accent-cyan); font-weight: 600; font-size:1.05rem;">Sorularınız ve Katkılarınız?</p>
+            </div>
+        </div>
+
+        <!-- Speaker Notes Drawer (Toggled with 'N' or button) -->
+        <div class="speaker-notes-drawer" id="speakerNotesDrawer">
+            <div class="speaker-notes-title">
+                <span><i class="fa-solid fa-microphone"></i> Konuşmacı Notları (Canlı İpuçları)</span>
+                <span style="font-size:0.75rem; color:var(--text-muted); cursor:pointer;" onclick="toggleSpeakerNotes()">[Kapat 'N']</span>
+            </div>
+            <div class="speaker-notes-content" id="speakerNotesContent">
+                Yükleniyor...
+            </div>
+        </div>
+
+        <!-- CONTROLS BOTTOM BAR -->
+        <div class="controls">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button class="btn-nav" id="prevBtn"><i class="fa-solid fa-chevron-left"></i> Önceki</button>
+                <button class="btn-nav" id="nextBtn">Sonraki <i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+
+            <div class="dots" id="dotsContainer"></div>
+
+            <div style="display:flex; align-items:center; gap:12px;">
+                <span class="slide-counter" id="slideCounter">1 / 12</span>
+                <button class="btn-nav" onclick="toggleSpeakerNotes()" title="Konuşmacı Notlarını Aç/Kapat (N)">
+                    <i class="fa-solid fa-note-sticky"></i> Notlar (N)
+                </button>
+                <button class="btn-nav" onclick="toggleFullScreen()" title="Tam Ekran (F)">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Speaker notes data for each slide
+        const speakerNotes = [
+            // Slide 1
+            "Değerli hocalarım ve arkadaşlarım, bugün dijital dünyanın en kritik konusu olan 'Keeping Private Data', yani özel verilerin korunmasını ele alacağız. Çoğu zaman güvenlik denildiğinde yalnızca karmaşık şifreleme algoritmaları akla gelir. Ancak göreceğiz ki; veriyi dünyanın en güçlü algoritmasıyla şifreleseniz bile, doğru bir Yetkilendirme (Authorization) mimariniz ve sarsılmaz bir CIA Üçlüsü stratejiniz yoksa o veriyi asla koruyamazsınız.",
+            // Slide 2
+            "Özel veri sadece adımız ve şifremiz değildir. Sağlık raporlarımızdan tutun da sabah hangi kafede kahve içtiğimize dair GPS verilerine kadar her şeydir. Üstelik bu veri durağan halde diskte, ağ üzerinden taşınırken kablolarda ve hafızada işlem anında sürekli saldırı altındadır. Dolayısıyla koruma stratejisi bu 3 durumun tamamını kapsamalıdır.",
+            // Slide 3
+            "Bir parolanız çalınırsa değiştirebilirsiniz. Kredi kartınız çalınırsa iptal edebilirsiniz. Ama genetik bilginiz, T.C. kimlik numaranız veya özel mesajlarınız internete düştüğünde bunları 'resetleyemezsiniz'. Birey için geri dönüşü yoktur. Şirketler için ise ortalama 4.45 milyon dolarlık ceza, hisse çöküşü ve iflas demektir.",
+            // Slide 4
+            "Siber güvenlikte 1970'lerden bu yana geçerliliğini hiç yitirmeyen kutsal bir üçgen vardır: CIA Triad. Gizlilik, Bütünlük ve Erişilebilirlik. Bu üç kavram bir sacayağı gibidir; bir ayağı kırarsanız tencere devrilir. Şimdi bu üç kavramı tek tek ve derinlemesine inceleyelim.",
+            // Slide 5
+            "Gizlilik, 'gözleri veriden uzak tutma' sanatıdır. Bir mesaj sunucudan geçerken veya veritabanında yatarken, araya giren sistem yöneticisi veya veritabanı saldırganı sadece anlamsız bir bayt yığını görmelidir. Bizim projemizde uyguladığımız AES-256 ve Zero-Knowledge yaklaşımı tam olarak bu sütunu ayakta tutar.",
+            // Slide 6
+            "Güvenlikte en sık düşülen hata, 'Veriyi şifreledim, o zaman güvendeyim' sanrısıdır. Hayır! Şifreli bir paketin arasına giren bir hacker paketi bozabilir veya sahte bir kayıt ekleyebilir. Bütünlük mekanizmaları (Hashing ve Dijital İmzalar), alıcıya şunu söyler: 'Bu veri, gönderildiği andaki orijinal veridir; aradaki hiç kimse ona dokunmamıştır'.",
+            // Slide 7
+            "Bir hastane sistemini düşünün. Hastanın kan grubu verisi mükemmel şifrelenmiş olabilir. Ancak acil ameliyatta doktor sisteme erişemiyorsa, o verinin gizli olmasının hastaya hiçbir faydası yoktur. Erişilebilirlik, sistemin hayatta kalma refleksidir.",
+            // Slide 8
+            "Lütfen dikkat: Sisteme başarıyla giriş yapmış (Authenticate olmuş) bir kullanıcı, her şeyi yapma hakkına sahip değildir! Ahmet'in kullanıcı adı ve şifresiyle sisteme girmesi bir Authentication başarısıdır. Ancak Ahmet'in Mehmet'in özel sağlık raporunu veya sohbetlerini okuyamaması tamamen bir AUTHORIZATION konusudur. Veri sızıntılarının %80'i kimlik doğrulamanın değil, yetkilendirmenin yetersizliğinden patlar!",
+            // Slide 9
+            "Bugün piyasadaki büyük veri sızıntılarının bir numaralı suçlusu BOLA'dır. Yazılımcı giriş kontrolünü yapar ama nesne seviyesinde 'Bu kullanıcı bu verinin gerçek sahibi mi?' sorusunu sormayı unutur. Bakın simülatörde 101 yerine 102 yazdığımızda başkasının özel verisi anında dökülüyor. İşte yetkilendirme bu yüzden hayati bir savunma hattıdır.",
+            // Slide 10
+            "Eskiden şirketler etraflarına yüksek güvenlik duvarları örüp 'Biz içerideyiz, içerisi güvenli' derlerdi. Ancak içerideki bir çalışan oltalama linkine tıkladığında tüm kale fethediliyordu. Zero Trust diyor ki: İçerideki sunucuna dahi düşman gözüyle bak. Veriyi isteyen kim olursa olsun, her istekte yetkisini tekrar kontrol et ve ona bir damla fazladan yetki verme!",
+            // Slide 11
+            "Bir yazılımcı olarak en büyük sorumluluğumuz şudur: İhtiyacımız olmayan veriyi toplamayacağız. Sakladığımız veriyi ise kendi ailemizin en mahrem sırrıymış gibi koruyacağız. Çünkü yasa gereği de etik olarak da o verilerin emanetçisiyiz.",
+            // Slide 12
+            "Özetle; şifreleme tek başına yetmez, yetkilendirme şarttır. CIA Üçlüsü bir bütündür ve Zero Trust artık bir tercih değil zorunluluktur. Dinlediğiniz için teşekkür ederim, şimdi sorularınızı yanıtlamaktan memnuniyet duyarım."
+        ];
+
+        // CIA Tab Contents
+        const ciaTabs = {
+            c: {
+                title: "Confidentiality (Gizlilik) - Veriyi Yetkisiz Gözlerden Korumak",
+                desc: "Hassas bilginin yalnızca yetkili kişi ve sistemler tarafından okunabilmesidir.",
+                items: [
+                    "<strong>Savunma:</strong> Simetrik AES-256, Asimetrik RSA/ECC, TLS 1.3 şifreleme tünelleri.",
+                    "<strong>Zero-Knowledge:</strong> Sunucu sahibinin veya servis sağlayıcısının dahi mesajı çözememesi.",
+                    "<strong>Tehditler:</strong> Eavesdropping (Ağ dinleme), Man-in-the-Middle (MitM), veri tabanı hırsızlığı.",
+                    "<strong>Hedef:</strong> Hacker kabloya kanca atsa bile eline anlamsız şifreli çöp metin geçmelidir."
+                ]
+            },
+            i: {
+                title: "Integrity (Bütünlük) - Verinin Orijinal ve Değişmez Kalması",
+                desc: "Bilginin saklanırken veya iletilirken tahrif edilmediğinin, silinmediğinin garanti edilmesidir.",
+                items: [
+                    "<strong>Savunma:</strong> SHA-256 / SHA-3 kriptografik özet fonksiyonları, HMAC ve Dijital İmzalar.",
+                    "<strong>Avalanche Etkisi:</strong> Metindeki 1 bitlik oynama dahi üretilen özeti tamamen tanınmaz yapar.",
+                    "<strong>Tehditler:</strong> Bit-Flipping, Replay saldırıları, veritabanına yetkisiz UPDATE enjeksiyonları.",
+                    "<strong>Hedef:</strong> Alıcı, paketin gönderildiği andaki haliyle eksiksiz ve saf ulaştığından emin olmalıdır."
+                ]
+            },
+            a: {
+                title: "Availability (Erişilebilirlik) - İhtiyaç Anında Kesintisiz Hizmet",
+                desc: "Yetkili kullanıcıların ihtiyaç duydukları her an veriye ve servise gecikmesiz ulaşabilmesidir.",
+                items: [
+                    "<strong>Savunma:</strong> DDoS koruma kalkanları (Anycast, Cloudflare), Yük Dengeleyiciler (Load Balancers).",
+                    "<strong>Yedeklilik (High Availability):</strong> Coğrafi yedekli veri merkezleri ve otomatik devretme (Failover).",
+                    "<strong>Tehditler:</strong> Dağıtık DDoS saldırıları, Fidye yazılımları (Ransomware), donanım arızaları.",
+                    "<strong>Hedef:</strong> En güvenli sistem fişi çekilmiş olan değildir; güvenli tutularak ayakta kalan sistemdir."
+                ]
+            }
+        };
+
+        function switchCiaTab(tabKey, btnElement) {
+            document.querySelectorAll('.cia-tab-btn').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            const tab = ciaTabs[tabKey];
+            const contentDiv = document.getElementById('ciaContent');
+            contentDiv.innerHTML = `
+                <div style="font-size:1.15rem; font-weight:700; color:#fff;">${tab.title}</div>
+                <div style="font-size:0.92rem; color:var(--accent-cyan); font-weight:500;">${tab.desc}</div>
+                <ul style="list-style:none; display:flex; flex-direction:column; gap:10px; margin-top:8px; font-size:0.92rem; color:var(--text-muted);">
+                    ${tab.items.map(it => `<li style="display:flex; align-items:flex-start; gap:8px;"><i class="fa-solid fa-shield-check" style="color:var(--accent-cyan); margin-top:4px;"></i> <div>${it}</div></li>`).join('')}
+                </ul>
+            `;
+        }
+
+        // Initialize first CIA tab
+        switchCiaTab('c', document.querySelector('.cia-tab-btn'));
+
+        // Live BOLA Simulation
+        const sampleUserData = {
+            101: { owner: "Ahmet", data: "Banka Kredisi Onaylandı - Hesap: TR42 0006 2000..." },
+            102: { owner: "Mehmet (Kurban)", data: "Özel Sağlık Tanısı: Gizli Klinik Raporu No: #9482" },
+            103: { owner: "Ayşe (Kurban)", data: "CEO Özel Yazışması: Şirket Birleşmesi Gizli Kararı" }
+        };
+
+        function runBolaSimulation() {
+            const inputId = parseInt(document.getElementById('simUserId').value, 10);
+            const output = document.getElementById('simOutput');
+
+            if (inputId === 101) {
+                output.style.borderLeftColor = 'var(--accent-green)';
+                output.innerHTML = `HTTP/1.1 200 OK\n{\n  "userId": 101,\n  "owner": "Ahmet (Kendi Hesabınız)",\n  "status": "NORMAL_ACCESS",\n  "privateData": "${sampleUserData[101].data}"\n}`;
+            } else if (sampleUserData[inputId]) {
+                output.style.borderLeftColor = 'var(--accent-red)';
+                output.innerHTML = `⚠️ KRİTİK BOLA / IDOR GÜVENLİK AÇIĞI TESPİT EDİLDİ!\nHTTP/1.1 200 OK  (YETKİ KONTROLÜ YOK - AuthZ EKSİK!)\n{\n  "userId": ${inputId},\n  "owner": "${sampleUserData[inputId].owner}",\n  "leakAlert": "BAŞKASININ ÖZEL VERİSİ SIZDIRILDI!",\n  "privateData": "${sampleUserData[inputId].data}"\n}`;
+            } else {
+                output.style.borderLeftColor = 'var(--accent-amber)';
+                output.innerHTML = `HTTP/1.1 404 Not Found\n{\n  "error": "Kullanıcı bulunamadı (101, 102 veya 103 deneyin)"\n}`;
+            }
+        }
+
+        // Presentation Logic
+        const slides = document.querySelectorAll('.slide');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const slideCounter = document.getElementById('slideCounter');
+        const progressBar = document.getElementById('progressBar');
+        const speakerNotesDrawer = document.getElementById('speakerNotesDrawer');
+        const speakerNotesContent = document.getElementById('speakerNotesContent');
+        let currentSlide = 0;
+
+        // Create Dots
+        slides.forEach((_, idx) => {
+            const dot = document.createElement('div');
+            dot.className = `dot ${idx === 0 ? 'active' : ''}`;
+            dot.addEventListener('click', () => goToSlide(idx));
+            dotsContainer.appendChild(dot);
+        });
+
+        const dots = document.querySelectorAll('.dot');
+
+        function updateSlide() {
+            slides.forEach((s, idx) => s.classList.toggle('active', idx === currentSlide));
+            dots.forEach((d, idx) => d.classList.toggle('active', idx === currentSlide));
+
+            // Update Progress & Counter
+            const progress = ((currentSlide + 1) / slides.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            slideCounter.textContent = `${currentSlide + 1} / ${slides.length}`;
+
+            // Update Speaker Notes
+            speakerNotesContent.textContent = speakerNotes[currentSlide] || "Bu slayt için not bulunmuyor.";
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function goToSlide(idx) {
+            currentSlide = idx;
+            updateSlide();
+        }
+
+        function toggleSpeakerNotes() {
+            speakerNotesDrawer.classList.toggle('open');
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        nextBtn.addEventListener('click', nextSlide);
+        prevBtn.addEventListener('click', prevSlide);
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return; // input alanında yazarken slayt atlamasın
+
+            if (e.key === 'ArrowRight' || e.key === 'Space') {
+                e.preventDefault();
+                nextSlide();
+            }
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                prevSlide();
+            }
+            if (e.key === 'f' || e.key === 'F') {
+                toggleFullScreen();
+            }
+            if (e.key === 'n' || e.key === 'N') {
+                toggleSpeakerNotes();
+            }
+        });
+
+        // Initialize first slide
+        updateSlide();
+    </script>
+</body>
+
+</html>

@@ -68,28 +68,44 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-
-//2- HTTP istek tüneli (MiddleWare)
-
-if (app.Environment.IsDevelopment())
+// Otomatik Veritabanı Migration ve Bağlantı Kontrolü (Docker ve Yerel Kurulumlar için)
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    for (int retry = 0; retry < 10; retry++)
+    {
+        try
+        {
+            var dbContext = services.GetRequiredService<AppDbContext>();
+            dbContext.Database.Migrate();
+            logger.LogInformation(">>> [PostgreSQL]: Veritabani ve tablolari (Migrations) basariyla hazirlandi.");
+            break;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning($">>> [PostgreSQL]: Veritabani henuz hazir degil ({retry + 1}/10). Tekrar deneniyor... Hata: {ex.Message}");
+            System.Threading.Thread.Sleep(2000);
+        }
+    }
 }
 
-//Gelen istekleri https'e yönlendir
-app.UseHttpsRedirection();
+// 2- HTTP istek tüneli (Middleware)
+app.UseSwagger();
+app.UseSwaggerUI();
+
+if (app.Configuration["ENABLE_HTTPS"] == "true")
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("CorsPolicy");
 
-app.UseAuthentication();    //kimlik sorma
+app.UseAuthentication();    // kimlik sorma
+app.UseAuthorization();     // yetkilendirme
 
-//Kimlik Doğrulama
-app.UseAuthorization();
-
-//URL isteklerini yönlendir
+// URL isteklerini yönlendir
 app.MapControllers();
-
-app.MapHub<Server.Hubs.ChatHub>("/chatHub");    //Canlı bağlantı endpointi
+app.MapHub<Server.Hubs.ChatHub>("/chatHub");    // Canlı bağlantı endpointi
 
 app.Run();

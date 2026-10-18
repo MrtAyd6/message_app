@@ -1,0 +1,7 @@
+.git/
+Android/
+Server/bin/
+Server/obj/
+.vs/
+*.user
+*.log
