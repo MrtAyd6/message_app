@@ -6,17 +6,22 @@ const formGiris = document.getElementById('form-giris');
 const formKayit = document.getElementById('form-kayit');
 const formlarKapsayicisi = document.querySelector('.formlar-kapsayicisi');
 
-function kutuBoyutunuAyarla(aktifOlanForm){
-    const yeniBoyut = aktifOlanForm.offsetHeight;
-    formlarKapsayicisi.style.height = yeniBoyut + 'px';
+function kutuBoyutunuAyarla(aktifOlanForm) {
+    if (aktifOlanForm && formlarKapsayicisi) {
+        const yeniBoyut = aktifOlanForm.offsetHeight;
+        formlarKapsayicisi.style.height = yeniBoyut + 'px';
+    }
 }
 
 window.addEventListener('load', () => {
     kutuBoyutunuAyarla(formGiris);
-})
+    setupPasswordToggle();
+    setupEnterKeySupport();
+});
 
+// Sekme Değişimi: Kayıt Ol
 btnKayit.addEventListener('click', () => {
-    document.getElementById('form-giris').reset();
+    formGiris.reset();
 
     btnGiris.classList.remove('aktif');
     btnKayit.classList.add('aktif');
@@ -27,8 +32,9 @@ btnKayit.addEventListener('click', () => {
     kutuBoyutunuAyarla(formKayit);
 });
 
+// Sekme Değişimi: Giriş Yap
 btnGiris.addEventListener('click', () => {
-    document.getElementById('form-kayit').reset();
+    formKayit.reset();
 
     btnGiris.classList.add('aktif');
     btnKayit.classList.remove('aktif');
@@ -39,20 +45,58 @@ btnGiris.addEventListener('click', () => {
     kutuBoyutunuAyarla(formGiris);
 });
 
-async function girisYap(){
-    const usernameInput = document.getElementById('login-username').value;
-    const passwordInput = document.getElementById('login-password').value;
+// Şifre Göster/Gizle (Göz İkonu) Desteği
+function setupPasswordToggle() {
+    document.querySelectorAll('.goz-ikonu').forEach(icon => {
+        icon.style.cursor = 'pointer';
+        icon.addEventListener('click', () => {
+            const input = icon.parentElement.querySelector('input');
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        });
+    });
+}
 
-    if(!usernameInput || !passwordInput){
+// Klavyeden Enter tuşuna basıldığında formu gönder
+function setupEnterKeySupport() {
+    formGiris.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            girisYap();
+        }
+    });
+
+    formKayit.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            kayitOl();
+        }
+    });
+}
+
+// Giriş Yapma İşlemi
+async function girisYap() {
+    const usernameInput = document.getElementById('login-username').value.trim();
+    const passwordInput = document.getElementById('login-password').value.trim();
+
+    if (!usernameInput || !passwordInput) {
         alert("Lütfen kullanıcı adı ve şifrenizi girin.");
         return;
     }
 
-    try{
-        const response = await fetch(SERVER_URL + '/api/auth/login' , {
+    try {
+        const response = await fetch(SERVER_URL + '/api/auth/login', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json'  //Sunucuya json gönderdiğini söyle
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 Username: usernameInput,
@@ -60,42 +104,42 @@ async function girisYap(){
             })
         });
 
-        if(response.ok){
-            const data = await response.json();     //200 OK döndüyse JSON verisini çıkar( token ve message )
-            
-            sessionStorage.setItem('jwtToken', data.token);  //tokenı tarayıcıya kaydet
+        if (response.ok) {
+            const data = await response.json();
+            sessionStorage.setItem('jwtToken', data.token);
             sessionStorage.setItem('username', String(usernameInput));
-            alert(data.message);
+            if (data.userId) {
+                sessionStorage.setItem('userId', String(data.userId));
+            }
 
             window.location.href = 'Chat.html';
         } else {
-            //400 Bdrequest döndüyse
             const errorMessage = await response.text();
             alert("Giriş Başarısız: " + errorMessage);
         }
-    } catch(error){
-        //Sunucu kapalıysa
+    } catch (error) {
         console.error("API Bağlantı Hatası:", error);
-        alert("Sunucuya ulaşılamıyor.");
+        alert("Sunucuya ulaşılamıyor. Lütfen .NET sunucusunun çalıştığından emin olun.");
     }
 }
 
-async function kayitOl(){
-    const usernameInput = document.getElementById('register-username').value;
-    const passwordInput = document.getElementById('register-password').value;
-    const passwordVerifyInput = document.getElementById('register-password-verify').value;
+// Kayıt Olma İşlemi
+async function kayitOl() {
+    const usernameInput = document.getElementById('register-username').value.trim();
+    const passwordInput = document.getElementById('register-password').value.trim();
+    const passwordVerifyInput = document.getElementById('register-password-verify').value.trim();
 
-    if(!usernameInput || !passwordInput || !passwordVerifyInput){
+    if (!usernameInput || !passwordInput || !passwordVerifyInput) {
         alert("Lütfen tüm alanları doldurun.");
         return;
     }
 
-    if(passwordInput != passwordVerifyInput){
-        alert("Şifreler aynı değil.");
+    if (passwordInput !== passwordVerifyInput) {
+        alert("Şifreler uyuşmuyor.");
         return;
     }
 
-    try{
+    try {
         const response = await fetch(SERVER_URL + '/api/auth/register', {
             method: 'POST',
             headers: {
@@ -107,18 +151,16 @@ async function kayitOl(){
             })
         });
 
-        if(response.ok){
+        if (response.ok) {
             const data = await response.json();
-
-            alert(data.message);
+            alert(data.message || "Kayıt başarılı! Şimdi giriş yapabilirsiniz.");
             btnGiris.click();
-        }else{
+        } else {
             const errorMessage = await response.text();
-            alert("Kayıt başarısız: " + errorMessage);
+            alert("Kayıt Başarısız: " + errorMessage);
         }
-    }catch(error){
+    } catch (error) {
         console.error("API Bağlantı hatası:", error);
-        alert("Sunucuya ulaşılamıyor")
+        alert("Sunucuya ulaşılamıyor. Lütfen .NET sunucusunun çalıştığından emin olun.");
     }
 }
-

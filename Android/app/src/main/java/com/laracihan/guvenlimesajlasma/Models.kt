@@ -1,33 +1,55 @@
 package com.laracihan.guvenlimesajlasma
 
+import com.google.gson.annotations.SerializedName
 import java.io.Serializable
 
+// Kayıt İsteği ve Cevabı
+data class KayitIstegi(
+    val username: String,
+    val password: String
+)
 
-//Gönderilen giriş paketi
+data class KayitCevabi(
+    val message: String
+)
+
+// Giriş İsteği ve Cevabı (.NET AuthController uyumlu)
 data class GirisIstegi(
     val username: String,
     val password: String
 )
 
-//Alınan giriş cevabı
 data class GirisCevabi(
-    val success: Boolean,
-    val message: String,
-    val user: String?
+    val token: String,
+    val message: String
 )
 
+// Profil Bilgisi (/api/auth/me)
+data class ProfilCevabi(
+    val id: String,
+    val user: String,
+    val message: String
+)
 
-// Mesajlaşma sırasında gönderilen paket
+// Kullanıcı Listesi Modeli (.NET UsersController uyumlu)
+data class SohbetModel(
+    val id: Int = 0,
+    val username: String,
+    val image_url: String? = null,
+    var isOnline: Boolean = false
+) : Serializable
+
+// Geçmiş Mesajlar Modeli (.NET MessagesController uyumlu)
+data class GecmisMesajModel(
+    val user: String,
+    val message: String,
+    val timestamp: String
+)
+
+// UI Mesaj Listesi İçin Paket
 data class MesajPaketi(
     val sender: String,
     val receiver: String,
-    var content: String, // Şifrelenmiş mesaj buraya gelecek
+    var content: String,
     val time: String
 ) : Serializable
-
-data class SohbetModel(
-    val username: String,
-    //val sonMesaj: String
-    val image_url: String?,
-    var isOnline: Boolean = false
-)

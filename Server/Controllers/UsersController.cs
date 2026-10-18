@@ -7,28 +7,34 @@ using Server.Hubs;
 
 namespace Server.Controllers
 {
-    [Authorize]     //Sadece giris yapanlar listeyi görebilir
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
         private readonly AppDbContext _context;
-        public UsersController(AppDbContext context) { _context = context; }
+
+        public UsersController(AppDbContext context)
+        {
+            _context = context;
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetUsers()
         {
-            //Kendi ID'mizi tokendan okuyoruz
-            var myId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var myIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(myIdClaim) || !int.TryParse(myIdClaim, out int myId))
+            {
+                return Unauthorized();
+            }
 
-            // diğer kullanıcıların ID ve isimlerini al
-            var users = await _context.Messages.Select(m => m.SenderId).Distinct().ToListAsync();   //Hata önleme
             var dbUsers = await _context.Users
                 .Where(u => u.Id != myId)
-                .Select( u => new
+                .OrderBy(u => u.Username)
+                .Select(u => new
                 {
                     u.Id,
-                    u.Username,
+                    u.Username
                 })
                 .ToListAsync();
 
@@ -36,7 +42,7 @@ namespace Server.Controllers
             {
                 u.Id,
                 u.Username,
-                IsOnline = Hubs.ChatHub.OnlineUsers.ContainsKey(u.Id)
+                IsOnline = ChatHub.OnlineUsers.ContainsKey(u.Id)
             }).ToList();
 
             return Ok(userList);

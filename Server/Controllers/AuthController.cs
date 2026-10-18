@@ -16,11 +16,13 @@ namespace Server.Controllers
     public class AuthController : ControllerBase
     {
         private readonly AppDbContext _context;     //Veritabanı
+        private readonly IConfiguration _configuration;
 
         //Dependency Injection
-        public AuthController(AppDbContext context)
+        public AuthController(AppDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         [HttpPost("register")]      //Dışarıdan veri göndereceğimi için post
@@ -68,11 +70,11 @@ namespace Server.Controllers
             }
 
             //Token oluşturma
-            var secretKey = new ConfigurationBuilder().AddJsonFile("appsettings.json").Build().GetSection("Jwt:Key").Value;
+            var secretKey = _configuration["Jwt:Key"];
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
 
             //Token'ı imzala
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature);
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             //Kullanıcı bilgilerini tokena yaz
             var claims = new[]
@@ -92,7 +94,7 @@ namespace Server.Controllers
             string token = new JwtSecurityTokenHandler().WriteToken(tokenOptions);
 
             //Tokenı kullanıcıya gönder
-            return Ok(new { token = token, message = "Başarıyla giriş yapıldı!" });
+            return Ok(new { token = token, userId = user.Id, username = user.Username, message = "Başarıyla giriş yapıldı!" });
         }
     
         [Authorize]     //Sadece tokenı olanlar girebilsin

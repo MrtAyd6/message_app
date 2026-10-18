@@ -5,17 +5,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import com.laracihan.guvenlimesajlasma.databinding.ItemSohbetSatirBinding // Bu satır çok önemli
+import com.laracihan.guvenlimesajlasma.databinding.ItemSohbetSatirBinding
 
 class SohbetAdapter(
     private val sohbetListesi: List<SohbetModel>,
-    private val onSohbetClick: (String) -> Unit //Tıklama olayını dışarı aktarır
+    private val onSohbetClick: (SohbetModel) -> Unit
 ) : RecyclerView.Adapter<SohbetAdapter.SohbetViewHolder>() {
 
     class SohbetViewHolder(val binding: ItemSohbetSatirBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SohbetViewHolder {
-        // LayoutInflater import edilmeli veya direkt çağrılmalı
         val binding = ItemSohbetSatirBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return SohbetViewHolder(binding)
     }
@@ -23,33 +22,26 @@ class SohbetAdapter(
     override fun onBindViewHolder(holder: SohbetViewHolder, position: Int) {
         val sohbet = sohbetListesi[position]
         holder.binding.kullaniciAdi.text = sohbet.username
-        //holder.binding.sonMesaj.text = sohbet.sonMesaj
 
-        //resim yükleme
-        if(sohbet.image_url != null ){
-            //backendden gelen yolun başına site urlsini ekle
-            val tamUrl = "https://catrina-klephtic-semivolcanically.ngrok-free.dev/"+sohbet.image_url
-
+        if (!sohbet.image_url.isNullOrEmpty()) {
+            val tamUrl = if (sohbet.image_url.startsWith("http")) sohbet.image_url else Constants.BASE_URL + "/" + sohbet.image_url
             Glide.with(holder.itemView.context)
                 .load(tamUrl)
-                .circleCrop()   //resmi yuvarlak yapar
-                .placeholder(android.R.drawable.ic_menu_camera) //yuklenirken ne görünsün
-                .error(android.R.drawable.sym_def_app_icon) //hata olursa ne görünsün
+                .circleCrop()
+                .placeholder(android.R.drawable.ic_menu_camera)
+                .error(android.R.drawable.sym_def_app_icon)
                 .into(holder.binding.profilResmi)
-        }else{
-            //Resim yoksa varsayılan android ikonu
+        } else {
             holder.binding.profilResmi.setImageResource(android.R.drawable.sym_def_app_icon)
         }
 
-        //Tıklanan kişinin adını yolla
         holder.itemView.setOnClickListener {
-            onSohbetClick(sohbet.username)
+            onSohbetClick(sohbet)
         }
 
-        //Online kontrolü
-        if(sohbet.isOnline){
+        if (sohbet.isOnline) {
             holder.binding.onlineDurumView.visibility = View.VISIBLE
-        }else{
+        } else {
             holder.binding.onlineDurumView.visibility = View.GONE
         }
     }

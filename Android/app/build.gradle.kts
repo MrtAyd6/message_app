@@ -49,7 +49,6 @@ dependencies {
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
     implementation(libs.androidx.fragment)
-    implementation(libs.identity.doctypes.jvm)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -62,9 +61,9 @@ dependencies {
     //resim yükleme gösterme için glide
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
-    implementation("io.socket:socket.io-client:2.1.0") {
-        exclude(group = "org.json", module = "json")
-    }
+    // SignalR Client ve RxJava
+    implementation("com.microsoft.signalr:signalr:8.0.7")
+    implementation("io.reactivex.rxjava3:rxjava:3.1.8")
 
 
 }

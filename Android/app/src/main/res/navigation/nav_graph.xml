@@ -46,6 +46,9 @@
         <argument
             android:name="hedefKisi"
             app:argType="string" />
+        <argument
+            android:name="hedefKisiId"
+            app:argType="integer" />
         <action
             android:id="@+id/action_sohbetFragment_to_anaSayfaFragment"
             app:destination="@id/anaSayfaFragment" />

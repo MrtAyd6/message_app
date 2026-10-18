@@ -6,7 +6,7 @@ using System.Security.Claims;
 
 namespace Server.Controllers
 {
-    [Authorize]     //Giriş yapanlar mesajları görebilir
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class MessagesController : ControllerBase
@@ -17,49 +17,33 @@ namespace Server.Controllers
         {
             _context = context;
         }
-        /*
-        //GET: /api/messages
-        [HttpGet]
-        public async Task<IActionResult> GetPastMessages()
-        {
-            //Veritabanındaki mesajları al ve gereklibilgileri göster
-            var messages = await _context.Messages
-                .OrderBy(m => m.Timestamp)  //Eskiden yeniye doğru sırala
-                .Select(m => new
-                {
-                    user = _context.Users.FirstOrDefault(u => u.Id == m.SenderId) != null
-                        ? _context.Users.FirstOrDefault(u => u.Id == m.SenderId)!.Username
-                        : "Anonim",     //Eğer sender id 0 ise anonim yaz
-                    message = m.Content,
-                    timestamp = m.Timestamp
-                })
-                .ToListAsync();
-            
-            return Ok(messages);
-        }
-        */
 
-        //GET: /api/messages/{otherUserId}
+        // GET: /api/messages/{otherUserId}
         [HttpGet("{otherUserId}")]
         public async Task<IActionResult> GetPrivateMessages(int otherUserId)
         {
-            var myId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var myIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(myIdClaim) || !int.TryParse(myIdClaim, out int myId))
+            {
+                return Unauthorized();
+            }
 
-            //Veritabanından iki kişi arasındaki mesajları al
+            var currentUsername = User.Identity?.Name ?? "Ben";
+
             var messages = await _context.Messages
                 .Where(m => (m.SenderId == myId && m.ReceiverId == otherUserId) ||
                             (m.SenderId == otherUserId && m.ReceiverId == myId))
-                .OrderBy(m => m.Timestamp)  //Tarihe göre sırala
+                .OrderBy(m => m.Timestamp)
                 .Select(m => new
                 {
                     user = m.SenderId == myId
-                            ? User.Identity!.Name
-                            : _context.Users.FirstOrDefault(u => u.Id == m.SenderId)!.Username,
+                            ? currentUsername
+                            : _context.Users.Where(u => u.Id == m.SenderId).Select(u => u.Username).FirstOrDefault() ?? "Kullanıcı",
                     message = m.Content,
                     timestamp = m.Timestamp
                 })
                 .ToListAsync();
-            
+
             return Ok(messages);
         }
     }

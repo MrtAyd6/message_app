@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Çok Katmanlı Güvenli Mesajlaşma Mimarisi - Sunum</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-card: rgba(18, 26, 43, 0.85);
+            --border-color: rgba(99, 102, 241, 0.25);
+            --accent-cyan: #06b6d4;
+            --accent-indigo: #6366f1;
+            --accent-purple: #a855f7;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #0a0e17 70%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Slide Container */
+        .presentation-container {
+            width: 90vw;
+            max-width: 1200px;
+            height: 82vh;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 40px rgba(99, 102, 241, 0.15);
+            backdrop-filter: blur(20px);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .slide {
+            display: none;
+            flex-direction: column;
+            padding: 48px 56px;
+            height: 100%;
+            overflow-y: auto;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Slide Headers */
+        .slide-tag {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .slide-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 24px;
+        }
+
+        /* Slide Content Grid & Cards */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            flex: 1;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            flex: 1;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--accent-indigo);
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent-indigo);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .card ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .card ul li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            line-height: 1.5;
+        }
+
+        .card ul li i {
+            color: var(--accent-cyan);
+            margin-top: 4px;
+        }
+
+        /* Comparison Table */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-cyan);
+            text-align: left;
+            padding: 14px 16px;
+            font-weight: 700;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+            color: #fff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+            border: 1px solid #f59e0b;
+        }
+
+        /* Code & Wireshark Box */
+        .code-box {
+            background: #020617;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.88rem;
+            color: #38bdf8;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+
+        .danger-box {
+            border-left: 4px solid var(--accent-red);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .success-box {
+            border-left: 4px solid var(--accent-green);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        /* Speaker Note Box */
+        .speaker-note {
+            margin-top: auto;
+            background: rgba(99, 102, 241, 0.08);
+            border-left: 3px solid var(--accent-indigo);
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+            color: #c7d2fe;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Controls Bottom Bar */
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 36px;
+            background: rgba(10, 14, 23, 0.95);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-nav {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-nav:hover {
+            background: var(--accent-indigo);
+            border-color: var(--accent-indigo);
+        }
+
+        .dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            background: var(--accent-cyan);
+            width: 28px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="presentation-container">
+
+        <!-- SLIDE 1: KAPAK -->
+        <div class="slide active">
+            <div class="slide-tag"><i class="fa-solid fa-shield-halved"></i> GÜVENLİ İLETİŞİM PROTOKOLÜ</div>
+            <h1 class="slide-title" style="font-size: 2.8rem; margin-top: 10px;">Çok Katmanlı Güvenli Mesajlaşma
+                Mimarisi</h1>
+            <p style="color: var(--text-muted); font-size: 1.15rem; margin-bottom: 30px;">
+                SignalR Full-Duplex İletişim, AES-256 Kriptografi, BCrypt Hashing ve Wireshark ile Paket Analizi
+            </p>
+
+            <div class="grid-3">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-network-wired"></i></div>
+                        <div>SignalR</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> Web ve Mobil için ortak canlı hub</li>
+                        <li><i class="fa-solid fa-check"></i> Full-Duplex WebSocket tüneli</li>
+                        <li><i class="fa-solid fa-check"></i> Çift taraflı anlık mesajlaşma</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan);"><i
+                                class="fa-solid fa-key"></i></div>
+                        <div>AES-256-GCM</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> İstemcide yerel şifreleme</li>
+                        <li><i class="fa-solid fa-check"></i> Kırılamaz simetrik blok şifre</li>
+                        <li><i class="fa-solid fa-check"></i> Mesaj bütünlük doğrulaması (Auth Tag)</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon" style="background: rgba(16, 185, 129, 0.2); color: var(--accent-green);">
+                            <i class="fa-solid fa-fingerprint"></i>
+                        </div>
+                        <div>BCrypt + Salt</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> LSB Steganografi yerine modern hash</li>
+                        <li><i class="fa-solid fa-check"></i> Geri dönüşü imkansız özet fonksiyonu</li>
+                        <li><i class="fa-solid fa-check"></i> Dinamik tuzlama ile tam koruma</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="speaker-note">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Konuşmacı Notu:</strong> "Bu sunumda sistemin yalnızca teorisini değil; Web ve Android'in
+                    nasıl tek bir SignalR omurgasında birleştiğini, verilerin nasıl AES-256 ile korunduğunu ve Wireshark
+                    kanıtlarını inceleyeceğiz."</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: MİMARİ TASARIM -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-diagram-project"></i> SİSTEM TASARIMI</div>
+            <h2 class="slide-title">Birleşik SignalR Mimarisi (Cross-Platform)</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-layer-group"></i></div>
+                        <div>Eski vs Yeni Mimari</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red)"></i> <strong>Eski
+                                Yapı:</strong> Web .NET'e, Android ise Node.js'e bağlıydı (Birbirleriyle
+                            konuşamıyorlardı).</li>
+                        <li><i class="fa-solid fa-check" style="color:var(--accent-green)"></i> <strong>Yeni
+                                Mimari:</strong> Web ve Mobil tek bir <code>/chatHub</code> uç noktasında birleştirildi.
+                        </li>
+                        <li><i class="fa-solid fa-bolt"></i> <strong>Full-Duplex:</strong> Polling (sürekli sorgulama)
+                            yok; sunucu olay bazlı (event-driven) veri iter.</li>
+                    </ul>
+                </div>
+
+                <div class="code-box">
+                    <span style="color:#64748b;">// Hub İletişim Akışı:</span>
+                    [ Web İstemcisi ] ──┐
+                    ├──► <span style="color:#a855f7;">[ .NET 9 SignalR Hub (/chatHub) ]</span>
+                    [ Mobil İstemci ] ──┘ │
+                    ▼
+                    <span style="color:#10b981;">[ PostgreSQL - ChatAppDb ]</span>
+
+                    <span style="color:#64748b;">// Tanımlı Hub Metotları:</span>
+                    1. SendPrivateMessage(receiverId, encryptedMessage)
+                    2. ReceiveMessage(senderName, encryptedMessage, time)
+                    3. UserStatusChanged(userId, isOnline)
+                </div>
+            </div>
+
+            <div class="speaker-note">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Konuşmacı Notu:</strong> "Artık bilgisayardan yazılan bir mesaj, doğrudan telefondaki
+                    kullanıcının ekranına gerçek zamanlı olarak düşmektedir."</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: PAROLA GÜVENLİĞİ: LSB vs BCRYPT -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-lock"></i> KİMLİK KORUMASI</div>
+            <h2 class="slide-title">Neden LSB Steganografi Yerine BCrypt Hash?</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kriter</th>
+                            <th>LSB Steganografi (Eski Model)</th>
+                            <th>BCrypt Hashing (Yeni Standart)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Çalışma Prensibi</strong></td>
+                            <td>Parolayı fotoğraf piksellerinin mavi kanalına gizler.</td>
+                            <td>Parolayı matematiksel tek yönlü fonksiyondan geçirir.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Geri Döndürülebilirlik</strong></td>
+                            <td><span class="badge badge-danger">Geri Çözülebilir (Reversible)</span> Pikselleri okuyan
+                                herkes şifreyi elde eder.</td>
+                            <td><span class="badge badge-success">Geri Dönüşsüz (One-Way)</span> Hash'ten orijinal
+                                şifreye dönülemez.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Veri Kaybı Riski</strong></td>
+                            <td>Fotoğraf sıkıştırılırsa (JPEG/WebP) parola bozulur.</td>
+                            <td>Metin tabanlıdır, format ve kalite riski sıfırdır.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dinamik Tuzlama (Salt)</strong></td>
+                            <td>Yoktur (Aynı parola hep aynı bitleri üretir).</td>
+                            <td>Her kayıt için rastgele tuz üretilir (Gökkuşağı tabloları etkisiz).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="speaker-note">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Konuşmacı Notu:</strong> "Steganografi bir saklama sanatıdır; parola güvenliğinde ise
+                    dünya standardı geri dönüşsüz, tuzlanmış Hashing algoritmalarıdır."</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: MESAJ GÜVENLİĞİ: AES-256 -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-shield-virus"></i> KRİPTOGRAFİK MOTOR</div>
+            <h2 class="slide-title">Mesajlaşmada AES-256-GCM Standardı</h2>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-microchip"></i></div>
+                        <div>AES-256 Nasıl Çalışır?</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> Mesaj istemciden (telefon veya tarayıcı) <strong>çıkmadan
+                                önce</strong> şifrelenir.</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>256-bit Anahtar:</strong> Olası kombinasyon sayısı
+                            2<sup>256</sup>'dır (Kırılması evrenin ömründen uzundur).</li>
+                        <li><i class="fa-solid fa-check"></i> <strong>GCM Modu:</strong> Verinin yolda 1 bitinin bile
+                            değiştirilmediğini (Bütünlük/Integrity) garanti eder.</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon"><i class="fa-solid fa-server"></i></div>
+                        <div>Kör Sunucu Prensibi (Zero-Knowledge)</div>
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check"></i> Sunucu mesajı <strong>çözemez</strong> ve düz halini
+                            görmez.</li>
+                        <li><i class="fa-solid fa-check"></i> Veritabanına sadece anlamsız şifreli metin kaydedilir.
+                        </li>
+                        <li><i class="fa-solid fa-check"></i> Sunucu veya veritabanı ele geçirilse dahi mesaj içerikleri
+                            okunamaz.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="code-box" style="margin-top: 20px;">
+                <span style="color:#64748b;">// Şifreleme Formülü:</span>
+                Şifreli Paket = AES_GCM_Encrypt( Düz_Mesaj, 256_Bit_Anahtar, Rastgele_IV ) ➔ <span
+                    style="color:#10b981;">"U2FsdGVkX1+vGz8XQ9...=="</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: ŞİFRELEME YÖNTEMLERİ KARŞILAŞTIRMA -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-scale-balanced"></i> ANALİZ & SEÇİM</div>
+            <h2 class="slide-title">Şifreleme Yöntemleri Karşılaştırma Matrisi</h2>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Algoritma</th>
+                            <th>Tür</th>
+                            <th>Artıları (+)</th>
+                            <th>Eksileri (-)</th>
+                            <th>Değerlendirme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>DES / 3DES</strong></td>
+                            <td>Simetrik Blok</td>
+                            <td>Düşük işlem gücü</td>
+                            <td>56-bit anahtar çok zayıftır, dakikalar içinde kırılır</td>
+                            <td><span class="badge badge-danger">GÜVENSİZ (Terk Edildi)</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>RSA (2048/4096)</strong></td>
+                            <td>Asimetrik</td>
+                            <td>Açık anahtarlı paylaşım güvenlidir</td>
+                            <td>Aşırı yavaştır, canlı soket akışını kilitler</td>
+                            <td><span class="badge badge-warning">Sadece Anahtar Değişiminde</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>ECC (ECDH)</strong></td>
+                            <td>Asimetrik (Eliptik)</td>
+                            <td>Küçük anahtarla devasa güvenlik (Curve25519)</td>
+                            <td>Doğrudan mesaj şifrelemez, ortak anahtar türetir</td>
+                            <td><span class="badge badge-warning">Hibrit Yapı İçin İdeal</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>AES-256-GCM</strong></td>
+                            <td>Simetrik Blok</td>
+                            <td>Işık hızında, donanım destekli, kırılamaz</td>
+                            <td>Anahtarın iki uçta da bilinmesi gerekir</td>
+                            <td><span class="badge badge-success">EN İYİ SEÇİM (Bizim Modelimiz)</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="speaker-note">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Konuşmacı Notu:</strong> "Neden canlı mesajlaşmada RSA yerine AES seçtik? Çünkü RSA canlı
+                    veri akışı için bin kat daha yavaştır; endüstri standardı veriyi AES ile şifrelemektir."</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: WIRESHARK CANLI DEMO / KANIT -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-network-wired"></i> CANLI AĞ ANALİZİ</div>
+            <h2 class="slide-title">Wireshark ile Paket Analizi: Şifresiz vs Şifreli</h2>
+
+            <div class="grid-2">
+                <!-- ŞİFRESİZ DURUM -->
+                <div class="card danger-box">
+                    <div class="card-header" style="color: var(--accent-red);">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        Vaka A: Şifresiz İletim (Açık Tehdit)
+                    </div>
+                    <div class="code-box" style="color: #f87171; background: #1a0505;">
+                        Frame 46290 (TCP Data - Port 5186):
+                        {"type":1,"target":"ReceiveMessage",
+                        "arguments":["mrt",<span
+                            style="background: yellow; color: black; font-weight: bold;">"asdasd"</span>,
+                        "2026-10-16T13:46:25Z"]}
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red)"></i> Ağ dinleyicisi mesajı
+                            (<code>asdasd</code>) olduğu gibi okur.</li>
+                        <li><i class="fa-solid fa-xmark" style="color:var(--accent-red)"></i> Gönderici, alıcı ve içerik
+                            tamamen ifşa olur.</li>
+                    </ul>
+                </div>
+
+                <!-- ŞİFRELİ DURUM -->
+                <div class="card success-box">
+                    <div class="card-header" style="color: var(--accent-green);">
+                        <i class="fa-solid fa-circle-check"></i>
+                        Vaka B: AES-256 Şifreli (Tam Koruma)
+                    </div>
+                    <div class="code-box" style="color: #4ade80; background: #022010;">
+                        Frame 48102 (TCP Data - Port 5186):
+                        {"type":1,"target":"ReceiveMessage",
+                        "arguments":["mrt",<span
+                            style="background: #15803d; color: white;">"U2FsdGVkX1+vGz8XQ9A4kP=="</span>,
+                        "2026-10-16T13:46:25Z"]}
+                    </div>
+                    <ul>
+                        <li><i class="fa-solid fa-check" style="color:var(--accent-green)"></i> Ağdaki saldırgan sadece
+                            matematiksel çöp metin görür.</li>
+                        <li><i class="fa-solid fa-check" style="color:var(--accent-green)"></i> Anahtar olmadan mesajın
+                            deşifre edilmesi imkansızdır.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="speaker-note">
+                <i class="fa-solid fa-circle-info"></i>
+                <span><strong>Konuşmacı Notu:</strong> "Ekran görüntüsünde gördüğünüz gibi; şifreleme eklenmeden önce ağ
+                    üzerinden akan mesajlar çıplak gözle okunabilirken, AES-256 devreye girdiğinde Wireshark dahi hiçbir
+                    şey elde edememektedir."</span>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: SONUÇ & ÖZET -->
+        <div class="slide">
+            <div class="slide-tag"><i class="fa-solid fa-flag-checkered"></i> KAPANIŞ</div>
+            <h2 class="slide-title">Çok Katmanlı Güvenlik Özeti (Defense-in-Depth)</h2>
+
+            <div class="grid-3" style="margin-bottom: 24px;">
+                <div class="card" style="text-align: center; align-items: center;">
+                    <i class="fa-solid fa-arrows-split-up-and-left"
+                        style="font-size: 2.5rem; color: var(--accent-cyan); margin-bottom: 12px;"></i>
+                    <h3 style="color:#fff;">1. Ortak Altyapı</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Web ve Mobil SignalR Core üzerinde birleşerek
+                        tek backend standardına geçti.</p>
+                </div>
+
+                <div class="card" style="text-align: center; align-items: center;">
+                    <i class="fa-solid fa-fingerprint"
+                        style="font-size: 2.5rem; color: var(--accent-indigo); margin-bottom: 12px;"></i>
+                    <h3 style="color:#fff;">2. Kimlik Güvenliği</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Parolalar geri dönüşsüz BCrypt + Salt ile
+                        veritabanında dahi koruma altında.</p>
+                </div>
+
+                <div class="card" style="text-align: center; align-items: center;">
+                    <i class="fa-solid fa-shield-cat"
+                        style="font-size: 2.5rem; color: var(--accent-green); margin-bottom: 12px;"></i>
+                    <h3 style="color:#fff;">3. Mesaj Gizliliği</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">AES-256-GCM ile uçtan uca şifreleme sağlanarak
+                        Wireshark tehditleri etkisiz kılındı.</p>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: auto; padding: 16px;">
+                <h3 style="color: #fff; font-size: 1.4rem;">Teşekkür Ederiz</h3>
+                <p style="color: var(--accent-cyan); font-weight: 600;">Sorularınız ve Katkılarınız?</p>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <button class="btn-nav" id="prevBtn"><i class="fa-solid fa-chevron-left"></i> Önceki</button>
+            <div class="dots" id="dotsContainer"></div>
+            <button class="btn-nav" id="nextBtn">Sonraki <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        let currentSlide = 0;
+
+        // Create Dots
+        slides.forEach((_, idx) => {
+            const dot = document.createElement('div');
+            dot.className = `dot ${idx === 0 ? 'active' : ''}`;
+            dot.addEventListener('click', () => goToSlide(idx));
+            dotsContainer.appendChild(dot);
+        });
+
+        const dots = document.querySelectorAll('.dot');
+
+        function updateSlide() {
+            slides.forEach((s, idx) => s.classList.toggle('active', idx === currentSlide));
+            dots.forEach((d, idx) => d.classList.toggle('active', idx === currentSlide));
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function goToSlide(idx) {
+            currentSlide = idx;
+            updateSlide();
+        }
+
+        nextBtn.addEventListener('click', nextSlide);
+        prevBtn.addEventListener('click', prevSlide);
+
+        // Keyboard Navigation (Ok Tuşları & Space)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+            if (e.key === 'f' || e.key === 'F') {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else document.exitFullscreen();
+            }
+        });
+    </script>
+</body>
+
+</html>

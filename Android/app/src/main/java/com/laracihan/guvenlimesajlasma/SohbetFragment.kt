@@ -3,266 +3,239 @@ package com.laracihan.guvenlimesajlasma
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
-import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.navigation.NavOptions
+import android.view.inputmethod.EditorInfo
+import android.widget.Toast
+import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.bumptech.glide.Glide
 import com.laracihan.guvenlimesajlasma.databinding.FragmentSohbetBinding
-import io.socket.client.IO
-import io.socket.client.Socket
-import org.json.JSONArray
-import org.json.JSONObject
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 
 class SohbetFragment : Fragment() {
-    private var _binding : FragmentSohbetBinding? = null
+    private var _binding: FragmentSohbetBinding? = null
     private val binding get() = _binding!!
 
-    // Değişkenler
-    private lateinit var mSocket: Socket
     private val mesajListesi = ArrayList<MesajPaketi>()
     private lateinit var adapter: MesajAdapter
 
-    // Kullanıcı bilgileri (SharedPreferences'tan gelecek)
     private var benimAdim: String = "Anonim"
-    private var hedefKisi: String = "" // Konuşulan kişi
-    private var benimParolam: String = ""
-
+    private var benimId: Int = 0
+    private var token: String = ""
+    private var hedefKisi: String = ""
+    private var hedefKisiId: Int = 0
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentSohbetBinding.inflate(inflater,container,false)
+        _binding = FragmentSohbetBinding.inflate(inflater, container, false)
         return binding.root
-    }
-
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
-        benimAdim = sharedPref.getString("USERNAME", "Anonim") ?: "Anonim"
-        benimParolam = sharedPref.getString("PASSWORD", "")!!
-
-        try {
-            mSocket = IO.socket("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
-            mSocket.connect()
-
-            mSocket.on(Socket.EVENT_CONNECT){
-                //Bağlanır bağlanmaz odaya gir
-                val odaBilgisi = JSONObject()
-                odaBilgisi.put("kim", benimAdim)
-                odaBilgisi.put("kimle", hedefKisi)
-
-                mSocket.emit("odaya_katil", odaBilgisi)
-                mSocket.emit("ben_geldim", benimAdim)
-            }
-
-            mSocket.on("online_listesi") { args ->
-                if(args.isNotEmpty()){
-                    val onlineKullanicilar = args[0] as JSONArray
-                    val onlineKullaniciIsımleri = ArrayList<String>()
-
-                    for (i in 0 until onlineKullanicilar.length()){
-                        onlineKullaniciIsımleri.add(onlineKullanicilar.getString(i))
-                    }
-
-                    activity?.runOnUiThread {
-                        if(onlineKullaniciIsımleri.contains(hedefKisi)){
-                            binding.cevrimiciText.text = "Çevrimiçi"
-                        }else{
-                            binding.cevrimiciText.text = "Çevrimdışı"
-                        }
-                    }
-                }
-            }
-
-
-            mSocket.on("mesaj_geldi") { args ->
-                if (args.isNotEmpty() && args[0] != null) {
-                    val gelenVeri = args[0] as JSONObject
-                    val gonderen = gelenVeri.getString("sender")
-                    val alici = if(gelenVeri.has("receiver")) gelenVeri.getString("receiver") else ""
-                    val icerik = gelenVeri.getString("content")
-                    val zaman = if(gelenVeri.has("time")) gelenVeri.getString("time") else ".."
-
-                    //des çözme
-                    //benim gönderdiğim mesaj çözülemeyeceği için çözmeye uğraşma
-                    var gosterilecekMesaj = ""
-
-                    if(gonderen == benimAdim){
-                        //kendi mesajını veritabanından alma
-                        return@on   //kendi mesajımı ekledim işlem yapma
-                    }else{
-                        //Karşıdan gelen mesaj benim şifremle şifrelendi
-                        gosterilecekMesaj = DESUtil.desifrele(icerik, benimParolam)
-                    }
-
-
-                    activity?.runOnUiThread {
-                        mesajListesi.add(MesajPaketi(gonderen, alici, gosterilecekMesaj, zaman))
-                        adapter.notifyItemInserted(mesajListesi.size - 1)
-                        binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
-                    }
-                }
-            }
-
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Argümanları al
         arguments?.let {
-            hedefKisi = SohbetFragmentArgs.fromBundle(it).hedefKisi
-            binding.isimText.text = hedefKisi
+            val args = SohbetFragmentArgs.fromBundle(it)
+            hedefKisi = args.hedefKisi
+            hedefKisiId = args.hedefKisiId
         }
 
-        gecmisMesajlariYukle()
-        profiliYukle(hedefKisi)
+        binding.isimText.text = hedefKisi
 
+        // Kullanıcı bilgileri
+        val sharedPref = requireContext().getSharedPreferences("ChatUygulamasi", Context.MODE_PRIVATE)
+        benimAdim = sharedPref.getString("USERNAME", "Anonim") ?: "Anonim"
+        token = sharedPref.getString("TOKEN", "") ?: ""
+        benimId = sharedPref.getInt("MY_ID", 0)
+
+        if (benimId == 0 && token.isNotEmpty()) {
+            benimId = extractUserIdFromToken(token)
+            if (benimId > 0) {
+                sharedPref.edit().putInt("MY_ID", benimId).apply()
+            }
+        }
+
+        // RecyclerView kurulumu
         adapter = MesajAdapter(mesajListesi, benimAdim)
-        binding.mesajlarRecycler.layoutManager= LinearLayoutManager(requireContext())
+        binding.mesajlarRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.mesajlarRecycler.adapter = adapter
 
-        binding.gonderButton.setOnClickListener {
-            val mesajMetni = binding.mesajText.text.toString()
+        // SignalR bağlantısının açık olduğundan emin ol
+        if (!SignalRManager.isConnected() && token.isNotEmpty()) {
+            SignalRManager.baslat(token)
+        }
 
+        // Geçmiş mesajları API'den yükle
+        gecmisMesajlariYukle()
+
+        // Canlı SignalR dinleyicilerini ayarla
+        canliSignalRBaglantisi()
+
+        // Mesaj gönderme fonksiyonu (AES-256 Korumalı)
+        val mesajiGonderVeTemizle = {
+            val mesajMetni = binding.mesajText.text.toString().trim()
             if (mesajMetni.isNotEmpty()) {
-                //Des şifreleme
-                val sifreliMesaj = DESUtil.sifrele(mesajMetni, benimParolam)
-                Log.d("DES", "Giden Şifresiz: $mesajMetni")
-                Log.d("DES", "Giden Şifreli: $sifreliMesaj")
-
-                val veriPaketi = JSONObject()
-                veriPaketi.put("sender", benimAdim)
-                veriPaketi.put("receiver", hedefKisi)
-                veriPaketi.put("content", sifreliMesaj)
-
-                mSocket.emit("mesaj_gonder", veriPaketi)
-
-                //Ekrana kendi mesajını ekle
-                val simdi = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
-                mesajListesi.add(MesajPaketi(benimAdim, hedefKisi, mesajMetni, simdi ))
-                adapter.notifyItemInserted(mesajListesi.size - 1)
-                binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
-
+                // Mesaj kutusunu anında temizle
                 binding.mesajText.setText("")
+
+                // AES-256 ile şifrele
+                val sifreliMesaj = AES256Util.encrypt(mesajMetni, benimId, hedefKisiId)
+
+                SignalRManager.mesajGonder(hedefKisiId, sifreliMesaj, onBasarili = {
+                    Log.d("SohbetFragment", "AES-256 Şifreli mesaj sunucuya iletildi.")
+                }, onHata = { error ->
+                    Toast.makeText(context, "Mesaj iletilemedi: ${error.message}", Toast.LENGTH_SHORT).show()
+                    _binding?.mesajText?.setText(mesajMetni) // Hata durumunda mesajı kutuda tut
+                })
             }
         }
 
+        // Gönder Butonu Tıklaması
+        binding.gonderButton.setOnClickListener {
+            mesajiGonderVeTemizle()
+        }
+
+        // Klavyeden Enter / Gönder tuşuna basıldığında da gönder
+        binding.mesajText.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
+                mesajiGonderVeTemizle()
+                true
+            } else {
+                false
+            }
+        }
+
+        // Geri butonu
         binding.geriButton.setOnClickListener {
-            val navOption = NavOptions.Builder()
-                .setPopUpTo(R.id.anaSayfaFragment, true)
-                .build()
-            val action = SohbetFragmentDirections.actionSohbetFragmentToAnaSayfaFragment()
-            findNavController().navigate(action, navOption)
+            findNavController().navigateUp()
         }
     }
 
+    private fun canliSignalRBaglantisi() {
+        // SignalR üzerinden canlı gelen mesajları dinle (.NET Hub: ReceiveMessage(senderName, message, timestamp))
+        SignalRManager.onMesajGeldi { gonderen, icerik, zamanStr ->
+            activity?.runOnUiThread {
+                val currentBinding = _binding ?: return@runOnUiThread
+                // Sadece şu anki konuşulan kişi veya kendimiz ise ekrana bas
+                if (gonderen == hedefKisi || gonderen == benimAdim) {
+                    // AES-256 ile deşifre et
+                    val cozulmusIcerik = AES256Util.decrypt(icerik, benimId, hedefKisiId)
+                    val formatliZaman = zamaniFormatla(zamanStr)
+                    mesajListesi.add(MesajPaketi(gonderen, hedefKisi, cozulmusIcerik, formatliZaman))
+                    adapter.notifyItemInserted(mesajListesi.size - 1)
+                    currentBinding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
+                }
+            }
+        }
 
-
-
+        // Çevrimiçi durumunu dinle
+        SignalRManager.onKullaniciDurumuDegisti { userId, isOnline ->
+            if (userId == hedefKisiId) {
+                activity?.runOnUiThread {
+                    _binding?.cevrimiciText?.text = if (isOnline) "Çevrimiçi" else "Çevrimdışı"
+                }
+            }
+        }
+    }
 
     private fun gecmisMesajlariYukle() {
+        if (hedefKisiId <= 0 || token.isEmpty()) return
+
         val retrofit = Retrofit.Builder()
-            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
+            .baseUrl(Constants.API_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
 
         val apiService = retrofit.create(ApiService::class.java)
 
-        apiService.ozelMesajlariGetir(benimAdim, hedefKisi).enqueue(object : Callback<List<MesajPaketi>> {
+        apiService.ozelMesajlariGetir("Bearer $token", hedefKisiId).enqueue(object : Callback<List<GecmisMesajModel>> {
             override fun onResponse(
-                call: Call<List<MesajPaketi>?>,
-                response: Response<List<MesajPaketi>?>
+                call: Call<List<GecmisMesajModel>>,
+                response: Response<List<GecmisMesajModel>>
             ) {
-                if(response.isSuccessful){
-                    val gelenListe = response.body()
-
-                    if( gelenListe != null){
-                        mesajListesi.clear()    //Eski listeyi temizle
-
-                        //Döngü ile mesajları çöz ve ekle
-                        for (mesaj in gelenListe){
-                            //gelen şifreli içeriği al
-                            val sifreliIcerik = mesaj.content
-
-                            //kendi parolamla çöz
-                            val cozulmusIcerik = DESUtil.desifrele(sifreliIcerik, benimParolam)
-
-                            //mesaj nesnesinin içeriğini güncelle
-                            mesaj.content = cozulmusIcerik
-
-                            //listeye ekle
-                            mesajListesi.add(mesaj)
-                        }
-
-                        adapter.notifyDataSetChanged()
-                        if(mesajListesi.isNotEmpty()){
-                            binding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
-                        }
+                val currentBinding = _binding ?: return
+                if (response.isSuccessful && response.body() != null) {
+                    mesajListesi.clear()
+                    val gelenMesajlar = response.body()!!
+                    for (msg in gelenMesajlar) {
+                        // AES-256 ile deşifre et (eski düz metinler de güvenle çözülür)
+                        val cozulmusIcerik = AES256Util.decrypt(msg.message, benimId, hedefKisiId)
+                        val formatliZaman = zamaniFormatla(msg.timestamp)
+                        mesajListesi.add(MesajPaketi(msg.user, hedefKisi, cozulmusIcerik, formatliZaman))
+                    }
+                    adapter.notifyDataSetChanged()
+                    if (mesajListesi.isNotEmpty()) {
+                        currentBinding.mesajlarRecycler.scrollToPosition(mesajListesi.size - 1)
                     }
                 }
             }
 
-            override fun onFailure(call: Call<List<MesajPaketi>?>, t: Throwable) {
-                Log.e("HATA", "Mesajlar alınamadı: ${t.message}")
+            override fun onFailure(call: Call<List<GecmisMesajModel>>, t: Throwable) {
+                Log.e("SohbetFragment", "Geçmiş mesajlar alınamadı: ${t.message}")
             }
         })
     }
 
-    private fun profiliYukle(alici : String){
-        val retrofit = Retrofit.Builder()
-            .baseUrl("https://catrina-klephtic-semivolcanically.ngrok-free.dev/")
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-
-        val apiService = retrofit.create(ApiService::class.java)
-
-        apiService.aliciGetir(alici).enqueue(object : Callback<SohbetModel> {
-            override fun onResponse(call: Call<SohbetModel?>, response: Response<SohbetModel?>) {
-                if (response.isSuccessful){
-                    val gelenVeri = response.body()
-
-                    if(gelenVeri?.image_url != null){
-                        val tamUrl = "https://catrina-klephtic-semivolcanically.ngrok-free.dev/"+gelenVeri.image_url
-                        Glide.with(requireContext())
-                            .load(tamUrl)
-                            .circleCrop()
-                            .placeholder(android.R.drawable.ic_menu_camera)
-                            .error(android.R.drawable.sym_def_app_icon)
-                            .into(binding.profilView)
-                    }else{
-                        binding.profilView.setImageResource(android.R.drawable.sym_def_app_icon)
+    private fun extractUserIdFromToken(jwtToken: String): Int {
+        return try {
+            val parts = jwtToken.split(".")
+            if (parts.size >= 2) {
+                val payload = String(android.util.Base64.decode(parts[1], android.util.Base64.URL_SAFE))
+                val json = org.json.JSONObject(payload)
+                if (json.has("nameid")) {
+                    json.getString("nameid").toIntOrNull() ?: 0
+                } else {
+                    var foundId = 0
+                    val keys = json.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        if (key.endsWith("nameidentifier")) {
+                            foundId = json.getString(key).toIntOrNull() ?: 0
+                            break
+                        }
                     }
-
-                }else{
-                    Log.e("HATA", "Profil alınamadı: ${response.code()} - ${response.errorBody()?.string()}")
+                    foundId
                 }
+            } else {
+                0
             }
-
-            override fun onFailure(call: Call<SohbetModel?>, t: Throwable) {
-                Log.e("HATA", "Profil alınamadı: ${t.message}")
-            }
-        })
+        } catch (e: Exception) {
+            0
+        }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    private fun zamaniFormatla(zamanStr: String): String {
+        return try {
+            val sdfInput = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
+            sdfInput.timeZone = TimeZone.getTimeZone("UTC")
+            val date = sdfInput.parse(zamanStr) ?: return ""
+
+            val sdfOutput = SimpleDateFormat("HH:mm", Locale.getDefault())
+            sdfOutput.format(date)
+        } catch (e: Exception) {
+            if (zamanStr.length >= 16 && zamanStr.contains("T")) {
+                zamanStr.substring(11, 16)
+            } else {
+                zamanStr
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        SignalRManager.dinleyiciyiKaldir("ReceiveMessage")
         _binding = null
-        mSocket.disconnect()
-        mSocket.off("mesaj_geldi")
     }
 }

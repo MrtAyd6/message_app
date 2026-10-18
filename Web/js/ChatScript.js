@@ -1,254 +1,390 @@
-//-- Ayarlar ve Hafıza Feğişkenleri --//
+//-- Ayarlar ve Hafıza Değişkenleri --//
 const API_BASE_URL = "http://localhost:5186/api";
 const HUB_URL = "http://localhost:5186/chatHub";
 
 const token = sessionStorage.getItem("jwtToken");
 const myUsername = sessionStorage.getItem("username");
 
-let connection = null;      //SignalR motoru
-let selectedUser = null;    //Tıklanan kişi
-let usersList = [];         //kişilerin listesi
+let connection = null;      // SignalR motoru
+let selectedUser = null;    // Tıklanan kişi
+let usersList = [];         // Kişilerin listesi
+let myUserId = parseInt(sessionStorage.getItem("userId") || "0", 10);
 
-if(!token){
-    window.location.href = "auth.html";
+if (!token) {
+    window.location.replace("Auth.html");
 }
 
-
 document.addEventListener("DOMContentLoaded", async () => {
-    document.getElementById("myProfileName").innerText = myUsername;
-    document.getElementById("messagesContainer").innerHTML = "";
+    const profileElement = document.getElementById("myProfileName");
+    if (profileElement && myUsername) {
+        profileElement.innerText = myUsername;
+    }
+
+    if (!myUserId || myUserId === 0) {
+        await fetchMyProfile();
+    }
 
     await fetchUsers();
     setupSignalR();
-    //setupEnterKeyListener();
     setupMessageSending();
+    setupSearchFilter();
+    setupLogout();
 });
 
-//-- Kullanıcıları çek --//
+//-- Kendi Profilini ve ID'sini Çek --//
+async function fetchMyProfile() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (response.ok) {
+            const data = await response.json();
+            if (data.id) {
+                myUserId = parseInt(data.id, 10);
+                sessionStorage.setItem("userId", String(myUserId));
+            }
+        }
+    } catch (e) {
+        console.error("Profil ID'si alınamadı:", e);
+    }
+}
+
+//-- AES-256 Kriptografik Fonksiyonlar --//
+
+// İki kullanıcı ID'sinden deterministik 256-bit oturum anahtarı türet
+function getConversationKey(userId1, userId2) {
+    const minId = Math.min(userId1, userId2);
+    const maxId = Math.max(userId1, userId2);
+    const seed = `NovaChat_AES256_Salt_${minId}_${maxId}`;
+    return CryptoJS.SHA256(seed);
+}
+
+// AES-256-CBC Şifreleme (Rastgele 16 Byte IV + Şifreli Metin -> Base64)
+function encryptAES256(plainText, partnerId) {
+    try {
+        if (!myUserId || !partnerId || typeof CryptoJS === "undefined") return plainText;
+        const key = getConversationKey(myUserId, partnerId);
+        const iv = CryptoJS.lib.WordArray.random(16);
+        const encrypted = CryptoJS.AES.encrypt(plainText, key, {
+            iv: iv,
+            mode: CryptoJS.mode.CBC,
+            padding: CryptoJS.pad.Pkcs7
+        });
+        const combined = iv.clone().concat(encrypted.ciphertext);
+        return CryptoJS.enc.Base64.stringify(combined);
+    } catch (e) {
+        console.error("AES-256 Şifreleme Hatası:", e);
+        return plainText;
+    }
+}
+
+// AES-256-CBC Deşifreleme (Base64 -> IV + Şifreli Metin -> Düz Metin)
+function decryptAES256(cipherBase64, partnerId) {
+    try {
+        if (!cipherBase64 || typeof cipherBase64 !== "string" || typeof CryptoJS === "undefined") return cipherBase64;
+        if (!myUserId || !partnerId) return cipherBase64;
+
+        const combined = CryptoJS.enc.Base64.parse(cipherBase64);
+        if (combined.sigBytes <= 16) return cipherBase64; // Eski düz metin kontrolü
+
+        const key = getConversationKey(myUserId, partnerId);
+        const ivWords = combined.words.slice(0, 4);
+        const iv = CryptoJS.lib.WordArray.create(ivWords, 16);
+
+        const cipherWords = combined.words.slice(4);
+        const cipherBytes = combined.sigBytes - 16;
+        const ciphertext = CryptoJS.lib.WordArray.create(cipherWords, cipherBytes);
+
+        const decrypted = CryptoJS.AES.decrypt({ ciphertext: ciphertext }, key, {
+            iv: iv,
+            mode: CryptoJS.mode.CBC,
+            padding: CryptoJS.pad.Pkcs7
+        });
+        const result = decrypted.toString(CryptoJS.enc.Utf8);
+        return result || cipherBase64;
+    } catch (e) {
+        return cipherBase64; // Çözülemezse (örneğin eski düz metin mesajlar) olduğu gibi göster
+    }
+}
+
+//-- Kullanıcıları Çek --//
 async function fetchUsers() {
-    try{
+    try {
         const response = await fetch(`${API_BASE_URL}/users`, {
             headers: { "Authorization": `Bearer ${token}` }
         });
 
-        if(response.ok){
-            const users = await response.json();
-            usersList = users;
-            const chatListElement = document.getElementById("chatList");
-            chatListElement.innerHTML = "";     //içindeki statik htmli temizle
-
-            users.forEach(user => {
-                //Her kullanıcı için yeni kutu oluştur
-                const chatItem = document.createElement("div");
-                chatItem.className = "chat-item";
-                chatItem.onclick = () => selectUser(user, chatItem);  //eventlistener ekle
-
-                //Kutu içeriği
-                chatItem.innerHTML = `
-                    <div class="avatar ${user.isOnline ? 'online' : ''}" id="status-avatar-${user.id}"></div>
-                    <div class="chat-details">
-                        <div class="chat-name-time">
-                            <h4>${user.username}</h4>
-                        </div>
-                        <p class="last-message text-gray"> Sohbeti başlat</p>
-                    </div>
-                `;
-                chatListElement.appendChild(chatItem);
-            });
+        if (response.ok) {
+            usersList = await response.json();
+            renderUserList(usersList);
+        } else if (response.status === 401) {
+            sessionStorage.clear();
+            window.location.replace("Auth.html");
         }
-    } catch (error){
+    } catch (error) {
         console.error("Kişiler alınamadı:", error);
+        const chatListElement = document.getElementById("chatList");
+        if (chatListElement) {
+            chatListElement.innerHTML = `<p class="text-gray" style="padding: 16px; text-align: center; color: #ef4444;">Sunucuya bağlanılamadı.</p>`;
+        }
     }
 }
 
-//-- Bir kişiye tıklandığında --//
+//-- Kullanıcı Listesini HTML'e Çiz --//
+function renderUserList(users) {
+    const chatListElement = document.getElementById("chatList");
+    if (!chatListElement) return;
+
+    chatListElement.innerHTML = "";
+
+    if (!users || users.length === 0) {
+        chatListElement.innerHTML = `<p class="text-gray" style="padding: 24px; text-align: center; color: #94a3b8;">Kayıtlı başka kullanıcı yok.</p>`;
+        return;
+    }
+
+    users.forEach(user => {
+        const chatItem = document.createElement("div");
+        chatItem.className = "chat-item" + (selectedUser && selectedUser.id === user.id ? " active" : "");
+        chatItem.id = `chat-item-${user.id}`;
+        chatItem.onclick = () => selectUser(user, chatItem);
+
+        chatItem.innerHTML = `
+            <div class="avatar ${user.isOnline ? 'online' : ''}" id="status-avatar-${user.id}"></div>
+            <div class="chat-details">
+                <div class="chat-name-time">
+                    <h4>${escapeHtml(user.username)}</h4>
+                </div>
+                <p class="last-message text-gray" id="last-msg-${user.id}">Sohbeti başlat</p>
+            </div>
+        `;
+        chatListElement.appendChild(chatItem);
+    });
+}
+
+//-- Arama Filtresi --//
+function setupSearchFilter() {
+    const searchInput = document.getElementById("searchInput");
+    if (!searchInput) return;
+
+    searchInput.addEventListener("input", (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        const filtered = usersList.filter(u => u.username.toLowerCase().includes(query));
+        renderUserList(filtered);
+    });
+}
+
+//-- Bir Kişiye Tıklandığında --//
 async function selectUser(user, clickedElement) {
     selectedUser = user;
 
-    //Aktif kişiyi renklendir
+    // Aktif kişiyi renklendir
     document.querySelectorAll(".chat-item").forEach(item => item.classList.remove("active"));
-    clickedElement.classList.add("active");
+    if (clickedElement) {
+        clickedElement.classList.add("active");
+    }
 
-    document.getElementById("chatPartnerName").innerText = selectedUser.username;       //Sağ taraftaki başlığı güncelle
-    
-    const chatPartnerStatusElement = document.getElementById("chatPartnerStatus");
-    chatPartnerStatusElement.innerHTML = "";
-    
-    document.getElementById("chatPartnerStatus").innerText = selectedUser.isOnline ? "Çevrimiçi" : "Çevrimdışı";
-    document.getElementById("chatPartnerStatus").style.color = selectedUser.isOnline ? "#10b981" : "#a4b0be";
-    
-    await fetchPastMessages(selectedUser.id);   //O kişiyle olan mesajları getir
+    // Başlığı ve durum bilgisini güncelle
+    const partnerName = document.getElementById("chatPartnerName");
+    const partnerStatus = document.getElementById("chatPartnerStatus");
+    const messageInput = document.getElementById("mesaj-girdisi");
+
+    if (partnerName) partnerName.innerText = selectedUser.username;
+    if (partnerStatus) {
+        partnerStatus.innerText = selectedUser.isOnline ? "Çevrimiçi" : "Çevrimdışı";
+        partnerStatus.style.color = selectedUser.isOnline ? "#10b981" : "#a4b0be";
+    }
+
+    // Mesaj giriş alanını aktif yap
+    if (messageInput) {
+        messageInput.disabled = false;
+        messageInput.placeholder = `${selectedUser.username} kişisine mesaj yazın...`;
+        messageInput.focus();
+    }
+
+    await fetchPastMessages(selectedUser.id);
 }
 
-//-- Geçmiş mesajları getir --//
+//-- Geçmiş Mesajları Getir --//
 async function fetchPastMessages(userId) {
-    try{
+    try {
         const response = await fetch(`${API_BASE_URL}/messages/${userId}`, {
             headers: { "Authorization": `Bearer ${token}` }
         });
 
-        if(response.ok){
+        if (response.ok) {
             const messages = await response.json();
             const messagesContainer = document.getElementById("messagesContainer");
-            messagesContainer.innerHTML = "";   //Ekranı temizle
+            messagesContainer.innerHTML = "";
 
-            messages.forEach( msg => {
-                renderMessage(msg.user, msg.message, msg.timestamp);
-            });
+            if (messages.length === 0) {
+                messagesContainer.innerHTML = `
+                    <div style="display: flex; height: 100%; align-items: center; justify-content: center; color: #94a3b8;">
+                        <p>Henüz mesaj yok. İlk mesajı siz yazın!</p>
+                    </div>
+                `;
+            } else {
+                messages.forEach(msg => {
+                    const decryptedText = decryptAES256(msg.message, userId);
+                    renderMessage(msg.user, decryptedText, msg.timestamp);
+                });
+            }
         }
-    } catch ( error) {
+    } catch (error) {
         console.error("Mesaj geçmişi alınamadı: ", error);
     }
 }
 
-//-- SignalR canlı bağlantı --//
-function setupSignalR(){
+//-- SignalR Canlı Bağlantı --//
+function setupSignalR() {
     connection = new signalR.HubConnectionBuilder()
-        .withUrl(HUB_URL, {accessTokenFactory: () => token})
+        .withUrl(HUB_URL, { accessTokenFactory: () => token })
         .withAutomaticReconnect()
         .build();
 
     connection.start()
-        .then(() => console.log("Sohbet motoru aktif.."))
-        .catch(err => console.error("SignalR Hatası:",err));
+        .then(() => console.log("🟢 SignalR Canlı Sohbet Motoru Aktif! (AES-256 Korumalı)"))
+        .catch(err => console.error("🔴 SignalR Bağlantı Hatası:", err));
 
-    //Sunucudan mesaj geldiğinde
+    // Sunucudan mesaj geldiğinde
     connection.on("ReceiveMessage", (senderName, message, timestamp) => {
-        if(senderName === myUsername || (selectedUser && senderName === selectedUser.username)){
-            renderMessage(senderName, message, timestamp);
-        }else{
-            console.log(`${senderName} sana mesaj attı!`);
-        }
-    });
-
-    //Sunucudan çevrimiçi bilgisi geldiğinde
-    connection.on("UserStatusChanged", (userId, isOnline) => {
-        const userInMemory = usersList.find(u => u.id === userId);
-        if(userInMemory){
-            userInMemory.isOnline = isOnline;
-            userInMemory.isOnline = isOnline;
+        let partnerId = selectedUser?.id;
+        if (senderName !== myUsername) {
+            const partnerObj = usersList.find(u => u.username === senderName);
+            if (partnerObj) partnerId = partnerObj.id;
         }
 
+        const plainText = decryptAES256(message, partnerId);
 
-        //Kullanıcının avatar kutusunu bul
-        const userAvatar = document.getElementById(`status-avatar-${userId}`);
-        const userStatus = document.getElementById(`status-${userId}`);
-        
-
-        if(userAvatar){
-            if(isOnline){
-                userAvatar.classList.add("online");
-                console.log(`${userId} kullanıcısı çevrimiçi oldu..`);
-                
-            }else{
-                userAvatar.classList.remove("online");
-                console.log(`${userId} kullanıcısı çevrimdışı oldu...`);
-                
-            }
-        }
-
-        if(selectedUser && (selectedUser.id === userId)){
-            const statusSpan = document.getElementById("chatPartnerStatus");
-            if(statusSpan){
-                if(isOnline){
-                    statusSpan.innerText = "Çevrimiçi";
-                    statusSpan.style.color = "#10b981";
-                }else{
-                    statusSpan.innerText = "Çevrimdışı";
-                    statusSpan.style.color = "#6b7280"
+        // Eğer şu anki konuşulan kişi veya kendimiz ise ekrana yaz
+        if (senderName === myUsername || (selectedUser && senderName === selectedUser.username)) {
+            // "Henüz mesaj yok" yazısı varsa temizle
+            const messagesContainer = document.getElementById("messagesContainer");
+            if (messagesContainer && messagesContainer.querySelector('div')) {
+                const emptyPlaceholder = messagesContainer.querySelector('div');
+                if (emptyPlaceholder && emptyPlaceholder.innerText.includes("Henüz mesaj yok")) {
+                    messagesContainer.innerHTML = "";
                 }
             }
+            renderMessage(senderName, plainText, timestamp);
+        }
+
+        // Kullanıcı kutusundaki son mesajı güncelle
+        const partnerUser = usersList.find(u => u.username === (senderName === myUsername ? selectedUser?.username : senderName));
+        if (partnerUser) {
+            const lastMsgEl = document.getElementById(`last-msg-${partnerUser.id}`);
+            if (lastMsgEl) {
+                lastMsgEl.innerText = plainText.length > 25 ? plainText.substring(0, 22) + "..." : plainText;
+            }
         }
     });
-}
-/* 
-//-- Mesaj gönderme(enter tuşu) --//
-function setupEnterKeyListener(){
-    const inputElement = document.getElementById("mesaj-girdisi");
-    
-    //Klavyedeki tuşları dinle
-    inputElement.addEventListener("keypress", async function (e) {
-        if(e.key === "Enter") {
-            const messageText = inputElement.value.trim();
 
-            if(!messageText || !connection || !selectedUser) return;
+    // Sunucudan çevrimiçi durumu değiştiğinde
+    connection.on("UserStatusChanged", (userId, isOnline) => {
+        const userInMemory = usersList.find(u => u.id === userId);
+        if (userInMemory) {
+            userInMemory.isOnline = isOnline;
+        }
 
-            try{
-                //sunucuya mesajı fırlat
-                await connection.invoke("SendPrivateMessage", selectedUser.id, messageText);
-                inputElement.value = "";    //Gönderdikten sonra kutuyu temizle
-            }catch(error){
-                console.error("Mesaj gönderilemedi:", error);
+        const userAvatar = document.getElementById(`status-avatar-${userId}`);
+        if (userAvatar) {
+            if (isOnline) {
+                userAvatar.classList.add("online");
+            } else {
+                userAvatar.classList.remove("online");
+            }
+        }
+
+        if (selectedUser && selectedUser.id === userId) {
+            selectedUser.isOnline = isOnline;
+            const statusSpan = document.getElementById("chatPartnerStatus");
+            if (statusSpan) {
+                statusSpan.innerText = isOnline ? "Çevrimiçi" : "Çevrimdışı";
+                statusSpan.style.color = isOnline ? "#10b981" : "#a4b0be";
             }
         }
     });
 }
-*/
 
-//-- Meaj gönderme --//
-function setupMessageSending(){
+//-- Mesaj Gönderme --//
+function setupMessageSending() {
     const inputElement = document.getElementById("mesaj-girdisi");
     const sendBtn = document.getElementById("sendBtn");
 
     const sendMessage = async () => {
         const messageText = inputElement.value.trim();
+        if (!messageText || !connection || !selectedUser) return;
 
-        if(!messageText || !connection || !selectedUser) return;
-
-        try{
-            //sunucuya mesajı fırlat
-            await connection.invoke("SendPrivateMessage", selectedUser.id, messageText);
+        try {
             inputElement.value = "";
             inputElement.focus();
-        }catch(error){
+            // AES-256 ile şifrele ve sunucuya şifreli gönder
+            const encryptedMessage = encryptAES256(messageText, selectedUser.id);
+            await connection.invoke("SendPrivateMessage", selectedUser.id, encryptedMessage);
+        } catch (error) {
             console.error("Mesaj gönderilemedi: ", error);
+            inputElement.value = messageText;
+            alert("Mesaj gönderilemedi: " + error);
         }
     };
 
-    //klavyeden entera basılırsa
-    inputElement.addEventListener("keypress", function (e) {
-        if(e.key === "Enter"){
+    // Klavyeden Enter tuşuna basıldığında
+    inputElement.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
             sendMessage();
         }
     });
 
-    //Gönder butonna tıklanırsa
-    if(sendBtn){
+    // Gönder butonuna tıklandığında
+    if (sendBtn) {
         sendBtn.addEventListener("click", sendMessage);
     }
 }
 
-//-- Mesajı HTML e çizme --//
-function renderMessage(senderName, messageText, timestamp){
+//-- Mesajı HTML'e Ekle --//
+function renderMessage(senderName, messageText, timestamp) {
     const messagesContainer = document.getElementById("messagesContainer");
+    if (!messagesContainer) return;
 
     const isMyMessage = senderName === myUsername;
     const messageClass = isMyMessage ? "message outgoing" : "message incoming";
 
     const date = new Date(timestamp);
-    const timeString = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+    const timeString = isNaN(date.getTime())
+        ? ""
+        : `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
 
     const msgDiv = document.createElement("div");
     msgDiv.className = messageClass;
     msgDiv.innerHTML = `
-        <p>${messageText}</p>
+        <p>${escapeHtml(messageText)}</p>
         <span class="msg-time">${timeString}</span>
     `;
 
     messagesContainer.appendChild(msgDiv);
-
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
 
-//-- Çıkış --//
-document.getElementById("logoutBtn").addEventListener("click", () => {
-    //Kullanıcıya sor
-    if(confirm("Çıkış yapmak isteğinize emin misiniz?")){
-        sessionStorage.removeItem("jwtToken");
-        sessionStorage.removeItem("username");
+//-- Çıkış Yapma --//
+function setupLogout() {
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (!logoutBtn) return;
 
-        if(connection) { connection.stop(); }
+    logoutBtn.addEventListener("click", () => {
+        if (confirm("Çıkış yapmak istediğinize emin misiniz?")) {
+            sessionStorage.clear();
+            if (connection) {
+                connection.stop();
+            }
+            window.location.replace("Auth.html");
+        }
+    });
+}
 
-        window.location.href = "Auth.html";
-    }
-});
+//-- XSS Önleme --//
+function escapeHtml(text) {
+    if (!text) return "";
+    const div = document.createElement("div");
+    div.innerText = text;
+    return div.innerHTML;
+}

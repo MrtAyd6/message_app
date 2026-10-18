@@ -1,44 +1,42 @@
 package com.laracihan.guvenlimesajlasma
 
-import okhttp3.MultipartBody
-import okhttp3.RequestBody
-import okhttp3.ResponseBody
 import retrofit2.Call
 import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.Multipart
+import retrofit2.http.Header
 import retrofit2.http.POST
-import retrofit2.http.Part
 import retrofit2.http.Path
 
 interface ApiService {
 
-
-    //Resimli kayıt rotası
-    @Multipart
-    @POST("/kayit-ol")
+    // Kayıt olma (.NET: POST /api/auth/register)
+    @POST("auth/register")
     fun kayitOl(
-        @Part("username") username: RequestBody,    //Kullanıcı adı metin
-        @Part image: MultipartBody.Part                    //resim dosya olarak
-    ): Call<ResponseBody>   //String cevap bekle
+        @Body istek: KayitIstegi
+    ): Call<KayitCevabi>
 
-    @POST("/giris-yap")
+    // Giriş yapma (.NET: POST /api/auth/login)
+    @POST("auth/login")
     fun girisYap(
         @Body istek: GirisIstegi
     ): Call<GirisCevabi>
 
+    // Kendi profil bilgisi (.NET: GET /api/auth/me)
+    @GET("auth/me")
+    fun profilGetir(
+        @Header("Authorization") authHeader: String
+    ): Call<ProfilCevabi>
 
-    //İki kişi arasındaki mesajları getir
-    @GET("/mesajlar/{user1}/{user2}")
+    // Kullanıcı listesi (.NET: GET /api/users)
+    @GET("users")
+    fun kullanicilariGetir(
+        @Header("Authorization") authHeader: String
+    ): Call<List<SohbetModel>>
+
+    // İki kişi arasındaki geçmiş mesajlar (.NET: GET /api/messages/{otherUserId})
+    @GET("messages/{otherUserId}")
     fun ozelMesajlariGetir(
-        @Path("user1") user1: String,
-        @Path("user2") user2: String
-    ): Call<List<MesajPaketi>>
-
-    //diğer kullanıcıları getir
-    @GET("/kullanicilar/{benimAdim}")
-    fun kullanicilariGetir(@Path("benimAdim") benimAdim: String): Call<List<SohbetModel>>
-
-    @GET("/kullanici/{alici}")
-    fun aliciGetir(@Path("alici") alici: String): Call<SohbetModel>
+        @Header("Authorization") authHeader: String,
+        @Path("otherUserId") otherUserId: Int
+    ): Call<List<GecmisMesajModel>>
 }
